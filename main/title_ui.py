@@ -59,6 +59,10 @@ CARD_Y0_SEVEN = 458
 CARD_H_EIGHT = 47
 CARD_STEP_EIGHT = 50
 CARD_Y0_EIGHT = 452
+# nine or more games
+CARD_H_NINE = 42
+CARD_STEP_NINE = 44
+CARD_Y0_NINE = 448
 HORIZON = 838                    # top of the neon grid at the bottom
 
 # the games' main menus
@@ -80,6 +84,7 @@ CARD_INFO = {
     "gb_main": ("EAT THE LIGHT", "glowbug"),
     "pu_main": ("FASTER EVERY POINT", "pulsar"),
     "st_main": ("SPIN, THROW, FLY HIGH", "toss"),
+    "or_main": ("RUN, JUMP, SLIDE", "orbit"),
     "sg_list": ("NEW GAMES TO TRY", None),
 }
 
@@ -354,6 +359,8 @@ class TitleUI:
         """(card height, centre y) of game card i."""
         if len(self.games) <= 2:
             return CARD_H, CARD_YS[i]
+        if len(self.games) >= 9:
+            return CARD_H_NINE, CARD_Y0_NINE + i * CARD_STEP_NINE
         if len(self.games) >= 8:
             return CARD_H_EIGHT, CARD_Y0_EIGHT + i * CARD_STEP_EIGHT
         if len(self.games) >= 7:
@@ -379,6 +386,8 @@ class TitleUI:
             self.draw_pulsar_icon(box, t)
         elif state == "st_main":
             self.draw_toss_icon(box, t)
+        elif state == "or_main":
+            self.draw_orbit_icon(box, t)
         elif state == "sg_list":
             self.draw_more_icon(box, t)
         else:
@@ -442,7 +451,8 @@ class TitleUI:
         six = card_h <= CARD_H_SIX
         seven = card_h <= CARD_H_SEVEN
         eight = card_h <= CARD_H_EIGHT
-        ty = ((2, 27, 29) if eight else (4, 31, 34) if seven else (2, 36, 39) if six else (4, 36, 55) if card_h <= CARD_H_MINI else
+        nine = card_h <= CARD_H_NINE
+        ty = ((0, 25, 26) if nine else (2, 27, 29) if eight else (4, 31, 34) if seven else (2, 36, 39) if six else (4, 36, 55) if card_h <= CARD_H_MINI else
               (8, 44, 66) if tiny else (12, 52, 78) if small else (18, 64, 92))
         img = a["f_card_xs" if eight else "f_card_s" if seven else "f_card"].render(name, True, name_color)
         scr.blit(img, (tx, rect.y + ty[0]))
@@ -453,7 +463,8 @@ class TitleUI:
                   "fighter": getattr(self, "scores_fg", None),
                   "glowbug": getattr(self, "scores_gb", None),
                   "pulsar": getattr(self, "scores_pu", None),
-                  "toss": getattr(self, "scores_st", None)}
+                  "toss": getattr(self, "scores_st", None),
+                  "orbit": getattr(self, "scores_or", None)}
         scores = boards.get(board)
         best = scores.best() if scores else 0
         if state == "sg_list":                    # more games: how many there are
@@ -622,6 +633,17 @@ class TitleUI:
             both.blit(grad, (0, 0))
             words.append(self._neon(both, glow, 26, 3))
         m["logo_st_main"] = words
+        # ORBIT / RUN: teal and gold
+        words = []
+        for word, top, bottom, glow in (("ORBIT", (225, 255, 250), (40, 210, 190), (60, 220, 200)),
+                                        ("RUN", (255, 250, 210), (255, 170, 40), NEON_PINK)):
+            grad = self._gradient_text(f, word, top, bottom, 5)
+            shadow = self._spaced(f, word, (40, 0, 50), 5)
+            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
+            both.blit(shadow, (0, 6))
+            both.blit(grad, (0, 0))
+            words.append(self._neon(both, glow, 26, 3))
+        m["logo_or_main"] = words
         panel = pygame.Surface((MENU_W, MENU_H), pygame.SRCALPHA)
         pygame.draw.rect(panel, PANEL_FILL + (238,), panel.get_rect(), border_radius=16)
         m["panel"] = panel
@@ -655,6 +677,8 @@ class TitleUI:
             self.draw_pulsar_scene(t)
         elif which == "st_main":
             self.draw_toss_scene(t)
+        elif which == "or_main":
+            self.draw_orbit_scene(t)
         else:
             self.draw_space_fight(t)
 
