@@ -7,6 +7,9 @@ BUTTON1 opens the menu - the same buttons as in Tetris.
 Multiplayer: every enemy you kill that appeared on your own screen is sent to
 another random player. Enemies that were sent to you do not get passed on again.
 
+Moving: the ship flies left/right and up/down (not into the top part
+of the screen, where the enemies and upgrade boxes come in).
+
 Upgrades: after every wave the screen is cleared and three big boxes fly in.
 Shooting is locked for a moment, then you get one plain bullet per shot (your
 extra bullets come back after the choice). Shoot one box to pick that upgrade -
@@ -34,7 +37,9 @@ import random
 SW, SH = 540, 960                 # playfield size (same as the screen)
 PLAYER_W, PLAYER_H = 48, 40
 HIT_W, HIT_H = 30, 28             # smaller hit box = fairer
-PLAYER_Y = SH - 130
+PLAYER_Y = SH - 130               # where the ship starts
+PLAYER_TOP = 430                  # highest the ship can fly (below the upgrade boxes)
+PLAYER_BOTTOM = SH - 60           # lowest the ship can fly
 PLAYER_SPEED = 400.0              # px per second
 START_LIVES = 3
 INVULN_TIME = 2.0                 # seconds of protection after being hit
@@ -163,6 +168,7 @@ class Shooter:
         # BOSS RUSH: a boss every wave. ONE LIFE: 1 life, no extra lives
         self.boss_every = 1 if self.mode == "BOSS RUSH" else BOSS_EVERY
         self.x = SW / 2.0
+        self.y = float(PLAYER_Y)
         self.lives = 1 if self.mode == "ONE LIFE" else START_LIVES
         self.score = 0
         self.kills = 0
@@ -429,7 +435,7 @@ class Shooter:
         b["fire"] = max(0.9, 1.9 - 0.15 * (n - 1))
 
     def _boss_aimed(self, b, ang, speed):
-        dx, dy = self.x - b["x"], PLAYER_Y - (b["y"] + 40)
+        dx, dy = self.x - b["x"], self.y - (b["y"] + 40)
         base = math.atan2(dy, dx) + math.radians(ang)
         self.ebullets.append({"x": b["x"], "y": b["y"] + 40,
                               "vx": math.cos(base) * speed, "vy": math.sin(base) * speed})
@@ -482,6 +488,7 @@ class Shooter:
         """Small dict describing the whole screen, for the host's spectator view."""
         return {
             "x": int(self.x),
+            "y": int(self.y),
             "v": 1 if self.invuln > 0 else 0,
             "l": self.lives,
             "e": [[ENEMY_CODE[e["k"]], int(e["x"]), int(e["y"]),
@@ -499,7 +506,7 @@ class Shooter:
     # ------------------------------------------------------------------
     # Main step
     # ------------------------------------------------------------------
-    def update(self, dt_ms, left, right, fire):
+    def update(self, dt_ms, left, right, fire, up=False, down=False):
         dt = dt_ms / 1000.0
         for s in self.stars:                       # stars keep scrolling
             s[1] += s[2] * dt
@@ -520,6 +527,9 @@ class Shooter:
         move = (1 if right else 0) - (1 if left else 0)
         self.x = _clamp(self.x + move * self.ship_speed() * dt,
                         PLAYER_W / 2, SW - PLAYER_W / 2)
+        vmove = (1 if down else 0) - (1 if up else 0)      # up / down: a bit slower
+        self.y = _clamp(self.y + vmove * self.ship_speed() * 0.8 * dt,
+                        PLAYER_TOP, PLAYER_BOTTOM)
         self.invuln = max(0.0, self.invuln - dt)
         if self.shield < self.shield_max():          # shield recharges slowly
             self.shield_timer += dt
@@ -539,7 +549,7 @@ class Shooter:
 
         # curse aura: no shooting while inside one (the holy halo protects you)
         self.cursed = (not self.ups["halo"] and any(
-            e["k"] == "curse" and math.hypot(e["x"] - self.x, e["y"] - PLAYER_Y) < CURSE_R
+            e["k"] == "curse" and math.hypot(e["x"] - self.x, e["y"] - self.y) < CURSE_R
             for e in self.enemies))
         can_fire = fire and self.pick_lock <= 0 and not self.cursed
 
@@ -574,7 +584,7 @@ class Shooter:
                              "homing": self.ups["homing"], "hit": set()})
 
     def _shoot(self):
-        x, y = self.x, PLAYER_Y - PLAYER_H / 2
+        x, y = self.x, self.y - PLAYER_H / 2
         n = self.bullet_count()
         for i in range(n):
             off = i - (n - 1) / 2.0                  # e.g. -1, 0, 1
@@ -592,13 +602,13 @@ class Shooter:
         self.wing_x += (self.x + side - self.wing_x) * min(1.0, 8 * dt)
         self.wing_cool = max(0.0, self.wing_cool - dt)
         if firing and self.wing_cool <= 0 and not self.choosing:
-            self._bullet(self.wing_x, PLAYER_Y - 6, 0, -BULLET_SPEED)
+            self._bullet(self.wing_x, self.y - 6, 0, -BULLET_SPEED)
             self.wing_cool = self.cooldown()
 
     def _halo_burn(self, dt):
         dmg = HALO_DPS * self.bullet_damage() * dt
         for e in self.enemies:
-            if not _solid(e) and math.hypot(e["x"] - self.x, e["y"] - PLAYER_Y) < HALO_R:
+            if not _solid(e) and math.hypot(e["x"] - self.x, e["y"] - self.y) < HALO_R:
                 self._damage(e, dmg)
         self.enemies = [e for e in self.enemies if e["hp"] > 0]
 
@@ -747,7 +757,7 @@ class Shooter:
         elif e["mode"] == "aim":
             e["aim"] -= dt
             if e["aim"] <= 0:
-                dx, dy = self.x - e["x"], PLAYER_Y - e["y"]
+                dx, dy = self.x - e["x"], self.y - e["y"]
                 dist = math.hypot(dx, dy) or 1.0
                 e["vx"], e["vy"] = dx / dist * 560, dy / dist * 560
                 e["mode"] = "dash"
@@ -759,7 +769,7 @@ class Shooter:
         if len(self.ebullets) > MAX_ENEMY_BULLETS:
             return
         if e["k"] == "fighter":
-            dx, dy = self.x - e["x"], PLAYER_Y - e["y"]
+            dx, dy = self.x - e["x"], self.y - e["y"]
             dist = math.hypot(dx, dy) or 1.0
             self.ebullets.append({"x": e["x"], "y": e["y"] + 20,
                                   "vx": dx / dist * 270, "vy": dy / dist * 270})
@@ -786,7 +796,7 @@ class Shooter:
         alive = []
         for c in self.coin_drops:
             c["t"] += dt
-            dx, dy = self.x - c["x"], PLAYER_Y - c["y"]
+            dx, dy = self.x - c["x"], self.y - c["y"]
             dist = math.hypot(dx, dy) or 1.0
             if c["t"] > 0.25:                      # short pop, then home in
                 speed = min(1400.0, 300.0 + 1200.0 * (c["t"] - 0.25))
@@ -796,7 +806,7 @@ class Shooter:
             step = math.hypot(c["vx"], c["vy"]) * dt
             if dist <= max(22.0, step):            # reached the ship
                 self.coins += 1
-                self.effects.append([self.x, PLAYER_Y, 0.0, 0.3, (255, 205, 60)])
+                self.effects.append([self.x, self.y, 0.0, 0.3, (255, 205, 60)])
                 continue
             c["x"] += c["vx"] * dt
             c["y"] += c["vy"] * dt
@@ -907,7 +917,7 @@ class Shooter:
         if self.invuln <= 0:
             # enemy bullets -> player
             for q in self.ebullets:
-                if _overlap(q["x"], q["y"], 8, 8, self.x, PLAYER_Y, HIT_W, HIT_H):
+                if _overlap(q["x"], q["y"], 8, 8, self.x, self.y, HIT_W, HIT_H):
                     self._hit_player()
                     break
         if self.invuln <= 0:
@@ -916,7 +926,7 @@ class Shooter:
             for e in self.enemies:
                 spec = ENEMIES[e["k"]]
                 if _overlap(e["x"], e["y"], spec["w"] - 6, spec["h"] - 6,
-                            self.x, PLAYER_Y, HIT_W, HIT_H):
+                            self.x, self.y, HIT_W, HIT_H):
                     if not _solid(e):
                         e["hp"] = 0
                     self.effects.append([e["x"], e["y"], 0.0, 0.4, (255, 150, 60)])
@@ -947,11 +957,11 @@ class Shooter:
             self.shield -= 1
             self.shield_timer = 0.0
             self.invuln = 1.0
-            self.effects.append([self.x, PLAYER_Y, 0.0, 0.5, (120, 200, 255)])
+            self.effects.append([self.x, self.y, 0.0, 0.5, (120, 200, 255)])
             return
         self.lives -= 1
         self.invuln = INVULN_TIME
-        self.effects.append([self.x, PLAYER_Y, 0.0, 0.6, (255, 90, 90)])
+        self.effects.append([self.x, self.y, 0.0, 0.6, (255, 90, 90)])
         if self.lives <= 0:
             if self.ups["phoenix"] and not self.phoenix_used:
                 self.phoenix_used = True             # rise again, once
@@ -961,7 +971,7 @@ class Shooter:
                     self._clear_screen()
                 self.banner = ("PHOENIX!", 2.0)
                 for i in range(6):
-                    self.effects.append([self.x, PLAYER_Y, -0.08 * i, 0.7, (255, 150, 40)])
+                    self.effects.append([self.x, self.y, -0.08 * i, 0.7, (255, 150, 40)])
                 return
             self.game_over = True
 

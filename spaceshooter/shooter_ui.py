@@ -117,7 +117,8 @@ class ShooterUI:
     def update_sh_play(self, dt):
         g = self.game
         held = self.input.held
-        g.update(dt, "left" in held, "right" in held, "button2" in held)
+        g.update(dt, "left" in held, "right" in held, "button2" in held,
+                 "up" in held, "down" in held)
         if g.game_over:
             self.finish_run("shooter", g, g.kills, g.wave, "sh_over")
 
@@ -132,7 +133,8 @@ class ShooterUI:
         held = self.input.held
         active = not self.mp_menu_open and not g.game_over
         g.update(dt, active and "left" in held, active and "right" in held,
-                 active and "button2" in held)
+                 active and "button2" in held, active and "up" in held,
+                 active and "down" in held)
         for kind, fx in g.kills_unsent:
             c.send_kill(kind, fx)
         g.kills_unsent = []
@@ -183,8 +185,8 @@ class ShooterUI:
                 pygame.draw.circle(scr, (110, 50, 150), (int(e["x"]), int(e["y"])),
                                    sh.CURSE_R, 2)
         if g.ups.get("halo") and not g.game_over:
-            self.draw_aura(g.x, sh.PLAYER_Y, sh.HALO_R, (255, 200, 60), 34)
-            pygame.draw.circle(scr, (255, 220, 110), (int(g.x), sh.PLAYER_Y), sh.HALO_R, 1)
+            self.draw_aura(g.x, int(g.y), sh.HALO_R, (255, 200, 60), 34)
+            pygame.draw.circle(scr, (255, 220, 110), (int(g.x), int(g.y)), sh.HALO_R, 1)
 
         for o in g.boxes:
             self.draw_upgrade_box(g, o)
@@ -209,11 +211,11 @@ class ShooterUI:
 
         if not g.game_over:
             if g.ups.get("wingman"):
-                self.draw_wingman(g.wing_x, sh.PLAYER_Y + 14)
+                self.draw_wingman(g.wing_x, int(g.y) + 14)
         if not g.game_over and not (g.invuln > 0 and int(g.invuln * 12) % 2 == 0):
-            self.draw_player_ship(g.x, sh.PLAYER_Y, g)
+            self.draw_player_ship(g.x, int(g.y), g)
             if g.shield > 0:
-                pygame.draw.circle(scr, (110, 170, 255), (int(g.x), int(sh.PLAYER_Y)),
+                pygame.draw.circle(scr, (110, 170, 255), (int(g.x), int(g.y)),
                                    34, 2 + g.shield)
 
         for x, y, age, max_age, color in g.effects:
@@ -223,7 +225,7 @@ class ShooterUI:
             pygame.draw.circle(scr, color, (int(x), int(y)), r, 3)
         if g.cursed and not g.game_over:
             self.text("CURSED - CAN'T SHOOT", self.font_small, (200, 120, 255),
-                      (int(g.x), sh.PLAYER_Y - 62), "center")
+                      (int(g.x), int(g.y) - 62), "center")
 
         self.draw_shooter_hud(g, extra)
 
@@ -699,7 +701,7 @@ class ShooterUI:
             for qx, qy in snap.get("q", []):
                 pygame.draw.rect(scr, RED, (x + qx * s - 2, y + qy * s - 2, 4, 4))
             if snap.get("l", 1) > 0:
-                px, py = x + snap["x"] * s, y + sh.PLAYER_Y * s
+                px, py = x + snap["x"] * s, y + snap.get("y", sh.PLAYER_Y) * s
                 k = max(8, int(26 * s))
                 pygame.draw.polygon(scr, (90, 220, 255),
                                     [(px, py - k), (px - k, py + k * 0.8),

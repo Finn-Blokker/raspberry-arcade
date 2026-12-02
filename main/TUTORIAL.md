@@ -109,6 +109,7 @@ SINGLE PLAYER, MULTIPLAYER, SCOREBOARD, BACK.
 | Button | In the game |
 |--------|-------------|
 | Left / Right | fly left / right |
+| Up / Down | fly up / down (the bottom half of the screen) |
 | **Button 2** | **shoot** (hold it to keep firing) |
 | **Button 1** | **menu** (pause, restart, scoreboard, main menu) |
 
