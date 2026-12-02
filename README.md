@@ -1,6 +1,6 @@
 # The Nova Arcade 🕹️
 
-A home-made arcade for the **Raspberry Pi**: ten games in one menu, made for a tall
+A home-made arcade for the **Raspberry Pi**: four games in one menu (plus MORE GAMES), made for a tall
 (portrait) screen and a simple controller with **a stick and two buttons**. It has
 high-score tables, game modes, and LAN multiplayer between several Pis.
 
@@ -17,18 +17,15 @@ Python and pygame, which is handy for testing.
 
 ## The games
 
+The code of Sky Hopper, Saber Brawl, Glowbug, Orbit Run, Void Crawl and Giantfall is
+still in this repo, but they are not on the menu (see `GAMES` in `main/main.py`).
+
 | Game | What it is | Multiplayer |
 |------|------------|-------------|
 | **Tetris** | Stack the falling blocks and clear lines. | ✅ battle: your lines go to the others as garbage |
 | **Space Shooter** | Waves of enemy ships and bosses, with upgrades to pick between waves. | ✅ survival: the ships you shoot down go to the others |
-| **Sky Hopper** | Jump from platform to platform, as high as you can, as a little scout droid. | ✅ race to the top |
-| **Saber Brawl** | One-on-one fights with laser swords: a ladder of 6 opponents. | ✅ 1 vs 1 |
-| **Glowbug** | A maze game: eat every light while spider droids hunt you. | ✅ light race, 2–4 players |
 | **Pulsar** | A paddle game: the longer nobody scores, the faster the ball. | ✅ 1 vs 1 |
 | **Star Toss** | Hold to spin, let go to throw, and helpers on the walls throw you higher. | single player |
-| **Orbit Run** | An endless runner on three rails in a space station: switch rails, jump crates, slide under laser gates, grab orbs and power-ups. | single player |
-| **Void Crawl** | A room-by-room dungeon shooter on a wrecked space station: clear each room, grab upgrades, beat the boss and go a floor deeper. | single player |
-| **Giantfall** | Swing between rooftops on grappling hooks and topple stone giants by cutting the glowing rune on their neck before they break the city wall. | single player |
 
 The start menu also has a **RANDOM GAME** button.
 
@@ -51,21 +48,12 @@ its own top 10. In multiplayer, the host picks the mode in the lobby.
 | **Space Shooter** | CLASSIC | The normal game | ✅ |
 | | BOSS RUSH | A boss fight every wave | ✅ |
 | | ONE LIFE | No extra lives | ✅ |
-| **Sky Hopper** | CLASSIC | The normal game | ✅ |
-| | TURBO | Everything runs 1.75× faster, and the screen rises fast right away | ✅ |
-| **Saber Brawl** | CLASSIC | The normal game: a ladder of 6 opponents | ✅ |
-| | GLASS JAW | Every hit does triple damage | ✅ |
-| **Glowbug** | CLASSIC | The normal game | ✅ |
-| | FRENZY | Everything runs 1.75× faster, and all the spiders come out at once | ✅ |
 | **Pulsar** | CLASSIC | The longer nobody scores, the faster the ball | ✅ |
 | | POWER | Hit the ball through power-up orbs | ✅ |
 | | MULTIBALL | An extra ball for every 5 points (up to 3) | ✅ |
 | | SHRINK | Your paddle shrinks with every point | ✅ |
 | | BRICKS | A brick breaker: a smash plows straight through | ❌ single player only |
 | **Star Toss** | *(one mode)* | Hold to spin, let go to throw | ❌ single player only |
-| **Orbit Run** | *(one mode)* | Run, jump, slide - faster the further you get | ❌ single player only |
-| **Void Crawl** | *(one mode)* | Clear rooms, collect upgrades, beat the boss of each floor | ❌ single player only |
-| **Giantfall** | *(one mode)* | Waves of giants, combo for kills in one flight | ❌ single player only |
 
 ---
 

@@ -386,11 +386,12 @@ class Menu:
 # ----------------------------------------------------------------------------
 # Games shown in the start menu: (name, state that opens the game).
 # To add a game later, add an entry here plus its own handle_/draw_ methods.
-GAMES = [("TETRIS", "main"), ("SPACE SHOOTER", "sh_main"), ("SKY HOPPER", "pf_main"),
-         ("SABER BRAWL", "fg_main"), ("GLOWBUG", "gb_main"), ("PULSAR", "pu_main"),
-         ("STAR TOSS", "st_main"), ("ORBIT RUN", "or_main"),
-         ("VOID CRAWL", "vc_main"), ("GIANTFALL", "gf_main"),
-         ("MORE GAMES", "sg_list")]
+# (Sky Hopper, Saber Brawl, Glowbug, Orbit Run, Void Crawl and Giantfall are
+# taken off the menu but their code is still here: add their line back to show them.
+#  ("SKY HOPPER", "pf_main"), ("SABER BRAWL", "fg_main"), ("GLOWBUG", "gb_main"),
+#  ("ORBIT RUN", "or_main"), ("VOID CRAWL", "vc_main"), ("GIANTFALL", "gf_main"))
+GAMES = [("TETRIS", "main"), ("SPACE SHOOTER", "sh_main"), ("PULSAR", "pu_main"),
+         ("STAR TOSS", "st_main"), ("MORE GAMES", "sg_list")]
 
 # Game modes: (name, what it is). The first one is the normal game. Every
 # mode has its own scoreboard (see board_key).
@@ -453,7 +454,7 @@ GAME_MENUS = {"tetris": "main", "shooter": "sh_main", "platformer": "pf_main",
 # doesn't play: it picks a game, hosts it and shows everybody's screen live.
 HOST_MODE = "--host" in sys.argv
 # the games the host can host, in the order of its menu
-HOST_GAMES = ["tetris", "shooter", "platformer", "fighter", "glowbug", "pulsar"]
+HOST_GAMES = ["tetris", "shooter", "pulsar"]
 
 # The name keyboard: a grid of big keys you walk over with the stick.
 KEY_ROWS = ("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ0123", "456789")
