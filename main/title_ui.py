@@ -12,6 +12,7 @@ smooth on a Raspberry Pi 4. Only plain pygame 2 features are used (the Pi's
 apt package is not pygame-ce).
 """
 import math
+import os
 import random
 import time
 
@@ -831,13 +832,50 @@ class TitleUI:
         pygame.draw.line(bg, NEON_CYAN, (0, HORIZON), (dw, HORIZON), 3)
         return bg
 
+    def _draw_side_qr(self, disp, off):
+        """A QR code to the GitHub page, in the left bar (start screen only).
+        The picture is qr_github.png next to this file (1 pixel per QR square)."""
+        qr = self.__dict__.get("_qr_img")
+        if qr is None:
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qr_github.png")
+            try:
+                qr = pygame.image.load(path).convert()
+            except (pygame.error, OSError):
+                qr = False                          # no picture: just skip it
+            self.__dict__["_qr_img"] = qr
+        if not qr or off < 120:                     # bar too narrow for a readable code
+            return
+        n = qr.get_width()
+        scale = max(2, min(off - 60, 260) // n)     # whole pixels per square = sharp code
+        size = n * scale
+        cx, h = off // 2, disp.get_height()
+        card = pygame.Rect(0, 0, size + 24, size + 84)
+        card.midtop = (cx, int(h * 0.50))           # below the planet
+        pygame.draw.rect(disp, NEON_CYAN, card.inflate(10, 10), 3, border_radius=18)
+        pygame.draw.rect(disp, WHITE, card, border_radius=14)
+        disp.blit(pygame.transform.scale(qr, (size, size)), (card.x + 12, card.y + 12))
+        for i, (txt, font) in enumerate((("SCAN ME", self.font_small),
+                                         ("github.com/vreijsander-lgtm", self.font_tiny))):
+            img = font.render(txt, True, (20, 24, 50))
+            if img.get_width() > card.w - 12:       # long link on a narrow card
+                img = pygame.transform.smoothscale(
+                    img, (card.w - 12, int(img.get_height() * (card.w - 12) / img.get_width())))
+            disp.blit(img, img.get_rect(center=(cx, card.y + size + 34 + i * 26)))
+
     def draw_sides(self, disp, off):
         """Fill the bars left and right of the game with the starry sky. It is
         drawn once; every frame only the glowing edges are redrawn."""
-        key = (disp.get_size(), off)
+        show_qr = self.state == "games"           # QR code: only on the start screen
+        key = (disp.get_size(), off, show_qr)
         if self.__dict__.get("_sides_key") != key:
             self.__dict__["_sides_key"] = key
-            disp.blit(self._side_background(disp.get_size()), (0, 0))
+            bg = self.__dict__.get("_sides_bg")
+            if bg is None or bg.get_size() != disp.get_size():
+                bg = self._side_background(disp.get_size())
+                self.__dict__["_sides_bg"] = bg
+            disp.blit(bg, (0, 0))
+            if show_qr:
+                self._draw_side_qr(disp, off)
         t = time.monotonic()
         col = _mix(NEON_CYAN, NEON_PINK, 0.5 + 0.5 * math.sin(t * 2))
         h = disp.get_height()
