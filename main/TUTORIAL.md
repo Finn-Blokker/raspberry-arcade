@@ -77,8 +77,10 @@ Pick a game with Up/Down + B2. B1 inside a game's main menu brings you back to t
 BACK (to the games list).
 
 **Scoreboard:** when you game over with a top-10 score you can enter a name of up to
-**10 characters** (letters, digits and spaces): Up/Down changes the letter (Down from A is a
-space), Left/Right moves the cursor, B2 saves. Scores are stored in `highscores.json`.
+**10 characters** (letters, digits and spaces) on a keyboard of big keys: move over the
+letters with the stick, B2 types the letter, B1 rubs out the last one. The bottom row has
+SPACE, DEL and OK (OK saves). The last name you typed is kept, so next time you can just
+press OK. Scores are stored in `highscores.json`.
 
 **Name filter:** slurs and other nasty words are refused ("THAT NAME IS NOT ALLOWED"),
 also when written with digits (N1GG3R), spaces or repeated letters. The list (English and

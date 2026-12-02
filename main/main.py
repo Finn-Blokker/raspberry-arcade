@@ -450,6 +450,9 @@ HOST_MODE = "--host" in sys.argv
 # the games the host can host, in the order of its menu
 HOST_GAMES = ["tetris", "shooter", "platformer", "fighter", "glowbug", "pulsar"]
 
+# The name keyboard: a grid of big keys you walk over with the stick.
+KEY_ROWS = ("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ0123", "456789")
+KEY_ACTIONS = ("SPACE", "DEL", "OK")
 GUARDED_STATES = ("entry", "gameover", "sh_over", "pf_over", "fg_over", "gb_over", "pu_over", "st_over", "or_over", "vc_over", "sg_over", "mp_results",
                   "host_results")
 
@@ -626,6 +629,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
     def set_state(self, name, reset=True):
         self.state = name
         self.state_age = 0
+        if name == "entry":
+            self.entry_begin()
         if reset and name in self.menus:
             self.menus[name].sel = 0
 
@@ -862,31 +867,67 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         if any(a in ("button1", "button2") for a in presses):
             self.set_state(self.scores_return, reset=False)
 
+    def entry_begin(self):
+        """Name keyboard opens: keep the last name, cursor on OK if there is one."""
+        self.name_text = getattr(self, "name_text", "")
+        if self.name_text:
+            self.key_pos = (len(KEY_ROWS), 2)          # the OK key
+        else:
+            self.key_pos = (0, 0)                      # the A key
+
+    def entry_key(self, pos=None):
+        """What the key at (row, col) does: a letter, "SPACE", "DEL" or "OK"."""
+        r, c = pos or self.key_pos
+        if r < len(KEY_ROWS):
+            return KEY_ROWS[r][c]
+        return KEY_ACTIONS[c]
+
     def handle_entry(self, presses):
+        rows = len(KEY_ROWS) + 1
         for a in presses:
-            if a == "up":
-                i = NAME_CHARS.index(self.entry[self.cursor])
-                self.entry[self.cursor] = NAME_CHARS[(i + 1) % len(NAME_CHARS)]
-            elif a == "down":
-                i = NAME_CHARS.index(self.entry[self.cursor])
-                self.entry[self.cursor] = NAME_CHARS[(i - 1) % len(NAME_CHARS)]
-            elif a == "left":
-                self.cursor = max(0, self.cursor - 1)
-            elif a == "right":
-                self.cursor = min(NAME_LEN - 1, self.cursor + 1)
+            r, c = self.key_pos
+            if a in ("up", "down"):
+                old_bottom = r == len(KEY_ROWS)
+                r = (r + (1 if a == "down" else -1)) % rows
+                if old_bottom:                         # wide key -> back to the grid
+                    c = c * 2
+                elif r == len(KEY_ROWS):               # grid -> one of the 3 wide keys
+                    c = c // 2
+                self.key_pos = (r, c)
+            elif a in ("left", "right"):
+                width = len(KEY_ACTIONS) if r == len(KEY_ROWS) else len(KEY_ROWS[r])
+                self.key_pos = (r, (c + (1 if a == "right" else -1)) % width)
+            elif a == "button1":                       # B1 = rub out the last letter
+                self.name_text = self.name_text[:-1]
             elif a == "button2":
-                name = " ".join("".join(self.entry).split())
-                if not name:
-                    self.say("TYPE A NAME FIRST", 2.5)
+                key = self.entry_key()
+                if key == "DEL":
+                    self.name_text = self.name_text[:-1]
+                elif key == "OK":
+                    self.save_entry()
                     return
-                if not is_allowed(name):
-                    self.say("THAT NAME IS NOT ALLOWED", 3.0)
-                    return
-                ctx = self.entry_ctx
-                hl = ctx["scores"].add(name, ctx["score"], ctx["lines"], ctx["level"])
-                self.sync_timer = 0            # tell the other Pis right away
-                self.show_scores(ctx["ret"], highlight=hl, game=ctx["game"])
-                return
+                elif len(self.name_text) < NAME_LEN:
+                    ch = " " if key == "SPACE" else key
+                    if not (ch == " " and (not self.name_text or self.name_text.endswith(" "))):
+                        self.name_text += ch
+                    if len(self.name_text) >= NAME_LEN:     # full: jump to OK
+                        self.key_pos = (len(KEY_ROWS), 2)
+                else:
+                    self.say("NAME IS FULL - PRESS OK", 2.0)
+
+    def save_entry(self):
+        name = " ".join(self.name_text.split())
+        if not name:
+            self.say("TYPE A NAME FIRST", 2.5)
+            return
+        if not is_allowed(name):
+            self.say("THAT NAME IS NOT ALLOWED", 3.0)
+            return
+        self.name_text = name
+        ctx = self.entry_ctx
+        hl = ctx["scores"].add(name, ctx["score"], ctx["lines"], ctx["level"])
+        self.sync_timer = 0            # tell the other Pis right away
+        self.show_scores(ctx["ret"], highlight=hl, game=ctx["game"])
 
     # -- multiplayer menu
     def handle_mp(self, presses):
@@ -1601,34 +1642,44 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         self.draw_sparkles(t, 260)
         self.text("SCORE  %d" % self.entry_ctx["score"], self.font_big, GOLD,
                   (cx, 222), "center")
-        self.text("ENTER YOUR NAME", self.font_small, NEON_CYAN, (cx, 290), "center")
-        bob = int(4 * math.sin(t * 6))
-        step = 50
-        for i, ch in enumerate(self.entry):
+        self.text("ENTER YOUR NAME", self.font_small, NEON_CYAN, (cx, 278), "center")
+        # the name so far: one slot per letter, a blinking line where the next one goes
+        name = self.name_text
+        step = 44
+        for i in range(NAME_LEN):
             x = cx + int((i - (NAME_LEN - 1) / 2.0) * step)
-            sel = i == self.cursor
-            slot = pygame.Rect(0, 0, 44, 70)
-            slot.center = (x, 450)
-            self.draw_glass(slot, 9, None if sel else (75, 60, 130))
-            if sel:
-                self.draw_neon_frame(slot, 3, 9)
-            if ch == " ":
-                pygame.draw.line(self.screen, GOLD if sel else (90, 80, 140),
-                                 (x - 10, 468), (x + 10, 468), 3)
-            else:
-                self.text(ch, self.font_big, GOLD if sel else WHITE, (x, 453), "center")
-            if sel:
-                pygame.draw.polygon(self.screen, GOLD, [(x - 12, 400 - bob), (x + 12, 400 - bob),
-                                                        (x, 386 - bob)])
-                pygame.draw.polygon(self.screen, GOLD, [(x - 12, 500 + bob), (x + 12, 500 + bob),
-                                                        (x, 514 + bob)])
-        name = " ".join("".join(self.entry).split())
-        self.text(name or "-", self.font_med, NEON_CYAN, (cx, 565), "center")
-        self.draw_glass(pygame.Rect(50, 640, W - 100, 160))
-        self.text("UP / DOWN : LETTER", self.font_small, WHITE, (cx, 672), "center")
-        self.text("(DOWN FROM A = SPACE)", self.font_tiny, (190, 180, 230), (cx, 700), "center")
-        self.text("LEFT / RIGHT : MOVE", self.font_small, WHITE, (cx, 730), "center")
-        self.text("B2 : SAVE", self.font_small, GOLD, (cx, 768), "center")
+            slot = pygame.Rect(0, 0, 38, 54)
+            slot.center = (x, 338)
+            nxt = i == len(name)
+            self.draw_glass(slot, 8, None if nxt else (75, 60, 130))
+            if i < len(name) and name[i] != " ":
+                self.text(name[i], self.font_med, WHITE, (x, 340), "center")
+            elif nxt and int(t * 3) % 2 == 0:
+                pygame.draw.line(self.screen, GOLD, (x - 10, 356), (x + 10, 356), 3)
+        # the keyboard
+        kw, kh, gap = 70, 56, 8
+        cols = len(KEY_ROWS[0])
+        left = cx - (cols * kw + (cols - 1) * gap) // 2
+        top = 392
+        bob = int(2 * math.sin(t * 6))
+        for r in range(len(KEY_ROWS) + 1):
+            last = r == len(KEY_ROWS)
+            keys = KEY_ACTIONS if last else KEY_ROWS[r]
+            span = 2 if last else 1
+            for c, key in enumerate(keys):
+                rect = pygame.Rect(left + c * span * (kw + gap), top + r * (kh + gap) + (10 if last else 0),
+                                   span * kw + (span - 1) * gap, kh)
+                sel = (r, c) == self.key_pos
+                if sel:
+                    rect = rect.inflate(4 + bob, 4 + bob)
+                self.draw_glass(rect, 10, None if sel else (75, 60, 130))
+                if sel:
+                    self.draw_neon_frame(rect, 3, 10)
+                col = GOLD if sel else (WHITE if not last else (NEON_CYAN if key != "OK" else (120, 255, 150)))
+                label = {"SPACE": "SPACE", "DEL": "< DEL", "OK": "OK"}.get(key, key)
+                self.text(label, self.font_med, col, rect.center, "center")
+        self.text("STICK : PICK     B2 : TYPE     B1 : RUB OUT", self.font_tiny, (200, 190, 240),
+                  (cx, H - 40), "center")
 
     # -- multiplayer screens
     def draw_mp(self):
