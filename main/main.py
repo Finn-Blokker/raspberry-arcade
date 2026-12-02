@@ -27,7 +27,7 @@ import pygame
 # The games live in their own folders next to this one (picade/tetris, picade/spaceshooter).
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for _game in ("tetris", "spaceshooter", "platformer", "fighter", "glowbug", "pulsar",
-              "startoss", "orbitrun", "voidcrawl"):
+              "startoss", "orbitrun", "voidcrawl", "giantfall"):
     sys.path.insert(0, os.path.join(_ROOT, _game))
 
 import multiplayer as mp
@@ -43,6 +43,7 @@ from pulsar_ui import PulsarUI
 from toss_ui import TossUI
 from orbitrun_ui import OrbitRunUI
 from voidcrawl_ui import VoidCrawlUI
+from giantfall_ui import GiantfallUI
 from more_games_ui import MoreGamesUI
 from title_ui import TitleUI, ARCADE_NAME, HUD_LABEL, MEDALS, NEON_CYAN, NEON_PINK
 from tetris import Tetris, BOARD_X, BOARD_Y, CELL, COLORS, COLS, DAS_DELAY, DAS_RATE, MAX_SCORES, MAX_START_LEVEL, NAME_CHARS, NAME_LEN, ROTATIONS, ROWS
@@ -60,6 +61,7 @@ SCORES_PULSAR_PATH = os.path.join(BASE_DIR, "highscores_pulsar.json")
 SCORES_TOSS_PATH = os.path.join(BASE_DIR, "highscores_toss.json")
 SCORES_ORBIT_PATH = os.path.join(BASE_DIR, "highscores_orbit.json")
 SCORES_VOID_PATH = os.path.join(BASE_DIR, "highscores_void.json")
+SCORES_GIANT_PATH = os.path.join(BASE_DIR, "highscores_giant.json")
 
 # ----------------------------------------------------------------------------
 # Config
@@ -387,7 +389,8 @@ class Menu:
 GAMES = [("TETRIS", "main"), ("SPACE SHOOTER", "sh_main"), ("SKY HOPPER", "pf_main"),
          ("SABER BRAWL", "fg_main"), ("GLOWBUG", "gb_main"), ("PULSAR", "pu_main"),
          ("STAR TOSS", "st_main"), ("ORBIT RUN", "or_main"),
-         ("VOID CRAWL", "vc_main"), ("MORE GAMES", "sg_list")]
+         ("VOID CRAWL", "vc_main"), ("GIANTFALL", "gf_main"),
+         ("MORE GAMES", "sg_list")]
 
 # Game modes: (name, what it is). The first one is the normal game. Every
 # mode has its own scoreboard (see board_key).
@@ -421,7 +424,8 @@ MENU_GAME = {"main": "tetris", "sh_main": "shooter", "pf_main": "platformer",
 GAME_STARTS = {"main": "start_game", "sh_main": "start_shooter", "pf_main": "start_platformer",
                "fg_main": "start_fighter", "gb_main": "start_glowbug", "pu_main": "start_pulsar",
                "st_main": "start_toss", "or_main": "start_orbit",
-               "vc_main": "start_void", "sg_list": "start_random_more"}
+               "vc_main": "start_void", "gf_main": "start_giantfall",
+               "sg_list": "start_random_more"}
 RANDOM_ITEM = "RANDOM"
 
 # screens that paint their whole background themselves
@@ -432,6 +436,7 @@ OWN_BACKGROUND = ("games", "main", "sh_main", "pf_main", "pf_play", "pf_pause", 
                   "st_main", "st_play", "st_pause", "st_over",
                   "or_main", "or_play", "or_pause", "or_over",
                   "vc_main", "vc_play", "vc_pause", "vc_over",
+                  "gf_main", "gf_play", "gf_pause", "gf_over",
                   "sg_play", "sg_pause", "sg_over")
 # screens that show a game: sky behind it, but no neon grid
 GAME_VIEWS = ("play", "pause", "gameover", "sh_play", "sh_pause", "sh_over",
@@ -440,7 +445,7 @@ GAME_VIEWS = ("play", "pause", "gameover", "sh_play", "sh_pause", "sh_over",
 # multiplayer: names and main menus of the games
 GAME_TITLES = {"tetris": "TETRIS", "shooter": "SPACE SHOOTER", "platformer": "SKY HOPPER",
                "fighter": "SABER BRAWL", "glowbug": "GLOWBUG", "pulsar": "PULSAR",
-               "toss": "STAR TOSS", "orbit": "ORBIT RUN", "void": "VOID CRAWL"}
+               "toss": "STAR TOSS", "orbit": "ORBIT RUN", "void": "VOID CRAWL", "giant": "GIANTFALL"}
 GAME_MENUS = {"tetris": "main", "shooter": "sh_main", "platformer": "pf_main",
               "fighter": "fg_main", "glowbug": "gb_main", "pulsar": "pu_main"}
 
@@ -453,12 +458,12 @@ HOST_GAMES = ["tetris", "shooter", "platformer", "fighter", "glowbug", "pulsar"]
 # The name keyboard: a grid of big keys you walk over with the stick.
 KEY_ROWS = ("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ0123", "456789")
 KEY_ACTIONS = ("SPACE", "DEL", "OK")
-GUARDED_STATES = ("entry", "gameover", "sh_over", "pf_over", "fg_over", "gb_over", "pu_over", "st_over", "or_over", "vc_over", "sg_over", "mp_results",
+GUARDED_STATES = ("entry", "gameover", "sh_over", "pf_over", "fg_over", "gb_over", "pu_over", "st_over", "or_over", "vc_over", "gf_over", "sg_over", "mp_results",
                   "host_results")
 
 
 class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, OrbitRunUI, VoidCrawlUI,
-          MoreGamesUI, TitleUI):
+          GiantfallUI, MoreGamesUI, TitleUI):
     def __init__(self):
         self.cfg = load_config()
         pygame.display.init()
@@ -492,6 +497,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         self.scores_st = Scores(SCORES_TOSS_PATH)
         self.scores_or = Scores(SCORES_ORBIT_PATH)
         self.scores_vc = Scores(SCORES_VOID_PATH)
+        self.scores_gf = Scores(SCORES_GIANT_PATH)
         # the other game modes: one scoreboard each (highscores_tetris_chaos.json, ...)
         self.mode_idx = {game: 0 for game in GAME_MODES}
         self.mode_boards = {}
@@ -544,6 +550,9 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
             "vc_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
             "vc_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
             "vc_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
+            "gf_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
+            "gf_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
+            "gf_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
             "sg_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MORE GAMES"]),
             "sg_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MORE GAMES"]),
             "mp": Menu(["PLAY WITHOUT HOST", "JOIN A GAME", "BACK"]),
@@ -644,7 +653,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         base = {"tetris": self.scores, "shooter": self.scores_sh, "platformer": self.scores_pf,
                 "fighter": self.scores_fg, "glowbug": self.scores_gb, "pulsar": self.scores_pu,
                 "toss": self.scores_st, "orbit": self.scores_or,
-                "void": self.scores_vc}
+                "void": self.scores_vc, "giant": self.scores_gf}
         return base[key] if key in base else self.mode_boards.get(key, self.scores)
 
     def mode_of(self, game):
@@ -1281,6 +1290,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
             self.scores_st.merge(boards.get("toss"))
             self.scores_or.merge(boards.get("orbit"))
             self.scores_vc.merge(boards.get("void"))
+            self.scores_gf.merge(boards.get("giant"))
         self.sync_timer -= dt
         if self.sync_timer <= 0:
             self.sync_timer = 5000
@@ -1292,7 +1302,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
                             "pulsar": self.scores_pu.entries,
                             "toss": self.scores_st.entries,
                             "orbit": self.scores_or.entries,
-                            "void": self.scores_vc.entries})
+                            "void": self.scores_vc.entries,
+                            "giant": self.scores_gf.entries})
 
     def update(self, dt):
         self.sync_scores(dt)
@@ -1325,6 +1336,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
             self.update_or_play(dt)
         elif s == "vc_play":
             self.update_vc_play(dt)
+        elif s == "gf_play":
+            self.update_gf_play(dt)
         elif s == "sg_play":
             self.update_sg_play(dt)
         elif s == "mp_countdown":
@@ -1607,7 +1620,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         self.text("SCORE", self.font_small, HUD_LABEL, (380, 140), "topright")
         self.text("" if extra else "KILLS" if shooter else "METRES" if platformer else "WINS" if fighter else
                   "LEVEL" if glowbug else "POINTS" if base == "pulsar" else
-                  "METRES" if base in ("toss", "orbit") else "FLOOR" if base == "void" else "LINES",
+                  "METRES" if base in ("toss", "orbit") else "FLOOR" if base == "void" else "WAVE" if base == "giant" else "LINES",
                   self.font_small, HUD_LABEL,
                   (500, 140), "topright")
         if not scores.entries:

@@ -67,6 +67,10 @@ CARD_Y0_NINE = 448
 CARD_H_TEN = 38
 CARD_STEP_TEN = 40
 CARD_Y0_TEN = 446
+# eleven or more games
+CARD_H_ELEVEN = 34
+CARD_STEP_ELEVEN = 36
+CARD_Y0_ELEVEN = 444
 HORIZON = 838                    # top of the neon grid at the bottom
 
 # the games' main menus
@@ -90,6 +94,7 @@ CARD_INFO = {
     "st_main": ("SPIN, THROW, FLY HIGH", "toss"),
     "or_main": ("RUN, JUMP, SLIDE", "orbit"),
     "vc_main": ("CLEAR THE ROOMS", "void"),
+    "gf_main": ("SWING, SLASH, SAVE THE WALL", "giant"),
     "sg_list": ("NEW GAMES TO TRY", None),
 }
 
@@ -239,6 +244,7 @@ class TitleUI:
         a["f_card_s"] = pygame.font.Font(None, 42)       # for the slimmest cards
         a["f_card_xs"] = pygame.font.Font(None, 36)
         a["f_card_xxs"] = pygame.font.Font(None, 30)
+        a["f_card_xxxs"] = pygame.font.Font(None, 27)
         panel = pygame.Surface((CARD_W, CARD_H), pygame.SRCALPHA)
         pygame.draw.rect(panel, PANEL_FILL + (225,), panel.get_rect(), border_radius=18)
         a["panel"] = panel
@@ -365,6 +371,8 @@ class TitleUI:
         """(card height, centre y) of game card i."""
         if len(self.games) <= 2:
             return CARD_H, CARD_YS[i]
+        if len(self.games) >= 11:
+            return CARD_H_ELEVEN, CARD_Y0_ELEVEN + i * CARD_STEP_ELEVEN
         if len(self.games) >= 10:
             return CARD_H_TEN, CARD_Y0_TEN + i * CARD_STEP_TEN
         if len(self.games) >= 9:
@@ -398,6 +406,8 @@ class TitleUI:
             self.draw_orbit_icon(box, t)
         elif state == "vc_main":
             self.draw_void_icon(box, t)
+        elif state == "gf_main":
+            self.draw_giant_icon(box, t)
         elif state == "sg_list":
             self.draw_more_icon(box, t)
         else:
@@ -463,9 +473,10 @@ class TitleUI:
         eight = card_h <= CARD_H_EIGHT
         nine = card_h <= CARD_H_NINE
         ten = card_h <= CARD_H_TEN
-        ty = ((1, 21, 22) if ten else (0, 25, 26) if nine else (2, 27, 29) if eight else (4, 31, 34) if seven else (2, 36, 39) if six else (4, 36, 55) if card_h <= CARD_H_MINI else
+        eleven = card_h <= CARD_H_ELEVEN
+        ty = ((0, 18, 19) if eleven else (1, 21, 22) if ten else (0, 25, 26) if nine else (2, 27, 29) if eight else (4, 31, 34) if seven else (2, 36, 39) if six else (4, 36, 55) if card_h <= CARD_H_MINI else
               (8, 44, 66) if tiny else (12, 52, 78) if small else (18, 64, 92))
-        img = a["f_card_xxs" if ten else "f_card_xs" if eight else "f_card_s" if seven else "f_card"].render(name, True, name_color)
+        img = a["f_card_xxxs" if eleven else "f_card_xxs" if ten else "f_card_xs" if eight else "f_card_s" if seven else "f_card"].render(name, True, name_color)
         scr.blit(img, (tx, rect.y + ty[0]))
         self.text(tag, tag_font, NEON_CYAN if sel else (120, 140, 170),
                   (tx, rect.y + ty[1]))
@@ -476,7 +487,8 @@ class TitleUI:
                   "pulsar": getattr(self, "scores_pu", None),
                   "toss": getattr(self, "scores_st", None),
                   "orbit": getattr(self, "scores_or", None),
-                  "void": getattr(self, "scores_vc", None)}
+                  "void": getattr(self, "scores_vc", None),
+                  "giant": getattr(self, "scores_gf", None)}
         scores = boards.get(board)
         best = scores.best() if scores else 0
         if state == "sg_list":                    # more games: how many there are
@@ -667,6 +679,17 @@ class TitleUI:
             both.blit(grad, (0, 0))
             words.append(self._neon(both, glow, 26, 3))
         m["logo_vc_main"] = words
+        # GIANT / FALL: stone and sunset orange
+        words = []
+        for word, top, bottom, glow in (("GIANT", (245, 240, 230), (150, 140, 128), (200, 190, 170)),
+                                        ("FALL", (255, 235, 190), (255, 130, 40), (255, 140, 50))):
+            grad = self._gradient_text(f, word, top, bottom, 5)
+            shadow = self._spaced(f, word, (40, 0, 50), 5)
+            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
+            both.blit(shadow, (0, 6))
+            both.blit(grad, (0, 0))
+            words.append(self._neon(both, glow, 26, 3))
+        m["logo_gf_main"] = words
         panel = pygame.Surface((MENU_W, MENU_H), pygame.SRCALPHA)
         pygame.draw.rect(panel, PANEL_FILL + (238,), panel.get_rect(), border_radius=16)
         m["panel"] = panel
@@ -704,6 +727,8 @@ class TitleUI:
             self.draw_orbit_scene(t)
         elif which == "vc_main":
             self.draw_void_scene(t)
+        elif which == "gf_main":
+            self.draw_giant_scene(t)
         else:
             self.draw_space_fight(t)
 
