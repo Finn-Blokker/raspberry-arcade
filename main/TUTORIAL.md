@@ -144,16 +144,19 @@ SINGLE PLAYER, MULTIPLAYER, SCOREBOARD, BACK.
   **little reroll cube** at the far left (under the left box) to pay 1 coin and get three new
   upgrades. The cube is grey when you have no coins or there is nothing else to roll.
 
+Normal upgrades have **no max level** (only extra lives stop at 5), but each level does a bit
+less, and some stop growing after a while.
+
 | Box | What it does (per level) |
 |-----|--------------------------|
-| **More bullets** | +1 bullet per shot (side by side, then a wider fan) |
-| **More damage** | +1 damage per bullet |
-| **Fire rate** | shoot about 18% faster |
+| **More bullets** | +1 bullet per shot (side by side, then a wider fan), up to 9; after that +0.2 damage |
+| **More damage** | +0.6 damage per bullet |
+| **Fire rate** | shoot about 12% faster |
 | **Pierce** | bullets go through 1 more enemy |
 | **Homing** | bullets steer towards enemies (stronger each level) |
-| **Big bullets** | bigger shots, easier to hit with |
-| **Ship speed** | fly 15% faster |
-| **Shield** | blocks one hit; recharges after 15 s (more levels = more charges) |
+| **Big bullets** | bigger shots, easier to hit with (grows for 8 levels) |
+| **Ship speed** | fly 10% faster (for 8 levels) |
+| **Shield** | blocks one hit; recharges after 15 s (more levels = more charges, up to 5; after that it recharges faster) |
 | **Extra life** | +1 life right away |
 
 **Rare upgrades** - sometimes a box has a gold frame and a **RARE** tag (about 1 in 8 upgrade
@@ -161,7 +164,6 @@ choices, and most boss rewards). Each rare one can only be taken once per run:
 
 | Rare box | What it does |
 |----------|--------------|
-| **Mega laser** | Replaces your bullets: hold the button to charge (the orb on your nose grows), then a big beam fires that hits **everything** in a line. More bullets / damage / fire rate / big bullets make the beam stronger, wider and charge faster. |
 | **Wingman** | A small helper ship flies next to you and shoots with you. |
 | **Phase shots** | Your bullets go through every enemy - and through rocks. |
 | **Boom shots** | Bullets explode when they hit, hurting enemies close by. |
@@ -172,7 +174,7 @@ choices, and most boss rewards). Each rare one can only be taken once per run:
 **Your ship shows your upgrades**: more bullets = a gun rack with one hole per bullet, damage =
 red stripes, fire rate = more engines, ship speed = wider wings with fins, pierce = a green
 spike on the nose, homing = antennas, big bullets = a fat nose cannon, shield = blue panels.
-Rare upgrades add their own parts: a glowing laser orb, a halo, bomb pods, a little clock,
+Rare upgrades add their own parts: a halo, bomb pods, a little clock,
 burning phoenix wings (until used) and a ghost outline for phase shots.
 
 * The top 10 is kept in `highscores_shooter.json` (kills are shown next to the score).

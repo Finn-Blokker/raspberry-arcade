@@ -15,9 +15,6 @@ level (except extra lives), but every level does a bit less than before.
 
 Rare upgrades: sometimes a box is a gold RARE one (much more often after a
 boss). Rare upgrades are strong, one of a kind and change how you play.
-The MEGA LASER can be upgraded after you have it: it then shows up as a
-normal box and every level charges faster and fires longer; from level 2
-it fires two beams per charge, from level 5 three.
 
 Coins: every killed enemy has a small chance to drop a coin that flies to you
 by itself. While choosing, shoot the little reroll cube (left of the boxes) to spend a
@@ -86,10 +83,6 @@ REROLL_ARM = 0.4                  # new boxes can't be hit right after a reroll
 CURSE_R = 160                     # curse aura radius: no shooting inside it
 HALO_R = 120                      # holy halo: burns enemies this close
 HALO_DPS = 1.5                    # times your bullet damage, per second
-BEAM_CHARGE = 0.7                 # mega laser: seconds of holding fire to charge
-BEAM_TIME = 0.5                   # how long the beam lasts
-BEAM_GAP = 0.12                   # pause between beams (laser level 2+)
-BEAM_POWER = 3.0                  # beam damage compared to normal shooting
 BOOM_R = 70                       # boom shots: explosion radius
 BOOM_DMG = 0.5                    # explosion damage (times the bullet damage)
 SLOW_ENEMY = 0.85                 # slow time: enemy speed factor
@@ -108,8 +101,6 @@ UPGRADES = {
     "shield":  {"name": ("SHIELD", ""),      "desc": "BLOCKS 1 HIT", "max": None},
     "life":    {"name": ("EXTRA", "LIFE"),   "desc": "+1 LIFE",     "max": 5},
     # rare ones: one of each per run
-    "laser":   {"name": ("MEGA", "LASER"),   "desc": "HOLD TO CHARGE A BEAM", "max": None,
-                 "rare": True},                    # rare the first time, then a normal box,
     "wingman": {"name": ("WING", "MAN"),     "desc": "A HELPER SHIP",  "max": 1, "rare": True},
     "phase":   {"name": ("PHASE", "SHOTS"),  "desc": "SHOTS GO THROUGH ALL", "max": 1, "rare": True},
     "boom":    {"name": ("BOOM", "SHOTS"),   "desc": "EXPLODING SHOTS", "max": 1, "rare": True},
@@ -195,10 +186,6 @@ class Shooter:
         self.bosses_beaten = 0
         self.boss_wave = 0                # last wave that was a boss wave
         self.cursed = False               # inside a curse aura: can't shoot
-        self.beam_charge = 0.0            # mega laser charge (seconds)
-        self.beam_time = 0.0              # > 0 while the beam is firing
-        self.beam_left = 0                # beams still to fire from this charge
-        self.beam_gap = 0.0               # pause before the next of those beams
         self.wing_x = self.x + WING_OFFSET
         self.wing_cool = 0.0
         self.phoenix_used = False
@@ -274,41 +261,12 @@ class Shooter:
         """Seconds per shield charge; shield levels past 5 make it faster."""
         return max(6.0, 15.0 * (0.9 ** max(0, self.ups["shield"] - 5)))
 
-    def beam_active(self):
-        return self.beam_time > 0
-
-    def beam_charge_time(self):
-        """Laser levels (and fire rate) make it charge faster."""
-        lvl = max(1, self.ups["laser"])
-        return max(0.15, BEAM_CHARGE * (0.88 ** self.ups["rate"]) * (0.85 ** (lvl - 1)))
-
-    def beam_duration(self):
-        return min(1.0, BEAM_TIME * (1 + 0.12 * (max(1, self.ups["laser"]) - 1)))
-
-    def beams_per_charge(self):
-        lvl = self.ups["laser"]
-        return 3 if lvl >= 5 else 2 if lvl >= 2 else 1
-
-    def beam_width(self):
-        return 22 * (1 + 0.25 * min(8, self.ups["size"])) + 8 * self.extra_bullets()
-
-    def beam_dps(self):
-        return (BEAM_POWER * self.bullet_damage() * (1 + 0.6 * self.extra_bullets())
-                / BASE_COOL * (1.1 ** min(10, self.ups["rate"])))
-
     def is_rare_pick(self, k):
-        """Gold RARE box? (the laser is only rare until you have it)"""
-        return bool(UPGRADES[k].get("rare")) and self.ups[k] == 0
+        """Gold RARE box?"""
+        return bool(UPGRADES[k].get("rare"))
 
     def pick_text(self, k):
         """The short text shown after picking this upgrade."""
-        if k == "laser" and self.ups["laser"] > 1:
-            lvl = self.ups["laser"]
-            if lvl == 2:
-                return "LASER: DOUBLE BEAM"
-            if lvl == 5:
-                return "LASER: TRIPLE BEAM"
-            return "LASER: FASTER + LONGER"
         if k == "bullets" and self.ups["bullets"] > self.MAX_BULLETS - 1:
             return "MAX BULLETS: +DAMAGE"
         return UPGRADES[k]["desc"]
@@ -322,8 +280,6 @@ class Shooter:
                     out.append(k)
             elif UPGRADES[k]["max"] is None or self.ups[k] < UPGRADES[k]["max"]:
                 out.append(k)
-        if self.ups["laser"]:                # owned laser: upgrade it like a normal one
-            out.append("laser")
         return out
 
     def available_rares(self):
@@ -388,7 +344,6 @@ class Shooter:
         # clear the screen: enemies vanish (no points), all shots disappear
         self._clear_screen()
         self.bullets = []
-        self.beam_time = self.beam_charge = 0.0
         self.pick_lock = PICK_DELAY
         xs = BOX_XS if len(picks) == 3 else (
             (218, 374) if len(picks) == 2 else (296,))
@@ -407,7 +362,7 @@ class Shooter:
             if k == "wingman":
                 self.wing_x = self.x
         self.upgrades_taken += 1
-        rare = UPGRADES[k].get("rare") and self.ups.get(k, 0) == 1
+        rare = UPGRADES[k].get("rare")
         self.effects.append([box["x"], box["y"], 0.0, 0.6,
                              (255, 215, 80) if rare else (120, 255, 160)])
         for other in self.boxes:
@@ -496,7 +451,6 @@ class Shooter:
         self.kills += 1
         self.ebullets = []
         self.bullets = []
-        self.beam_time = 0.0
         for i in range(8):
             self.effects.append([b["x"] + self.rng.uniform(-80, 80),
                                  b["y"] + self.rng.uniform(-45, 45),
@@ -540,7 +494,6 @@ class Shooter:
             "z": ([int(self.boss["x"]), int(self.boss["y"]),
                    int(100 * self.boss["hp"] / self.boss["max"])]
                   if self.boss else None),
-            "lz": int(self.beam_width()) if self.beam_active() else 0,
         }
 
     # ------------------------------------------------------------------
@@ -591,9 +544,7 @@ class Shooter:
         can_fire = fire and self.pick_lock <= 0 and not self.cursed
 
         self.cool = max(0.0, self.cool - dt)
-        if self.ups["laser"] and not self.choosing:
-            self._update_beam(dt, can_fire)
-        elif can_fire and self.cool <= 0:
+        if can_fire and self.cool <= 0:
             self._shoot()
             self.cool = self.cooldown()
         self._update_wingman(dt, can_fire)
@@ -633,42 +584,6 @@ class Shooter:
                 rad = math.radians(off * min(9.0, 30.0 / (n - 1)) * 1.6)
                 self._bullet(x + off * 6, y, math.sin(rad) * BULLET_SPEED,
                              -math.cos(rad) * BULLET_SPEED)
-
-    def _update_beam(self, dt, firing):
-        """Mega laser: hold fire to charge, then a beam fires by itself."""
-        if self.beam_time > 0:
-            self.beam_time = max(0.0, self.beam_time - dt)
-            self._beam_damage(dt)
-            if self.beam_time <= 0 and self.beam_left > 0:
-                self.beam_gap = BEAM_GAP          # laser level 2+: another beam follows
-            return
-        if self.beam_left > 0:
-            self.beam_gap -= dt
-            if self.beam_gap <= 0:
-                self.beam_left -= 1
-                self.beam_time = self.beam_duration()
-            return
-        if firing:
-            self.beam_charge += dt
-            if self.beam_charge >= self.beam_charge_time():
-                self.beam_charge = 0.0
-                self.beam_time = self.beam_duration()
-                self.beam_left = self.beams_per_charge() - 1
-        else:
-            self.beam_charge = max(0.0, self.beam_charge - dt * 2)
-
-    def _beam_damage(self, dt):
-        half = self.beam_width() / 2
-        dmg = self.beam_dps() * dt
-        for e in self.enemies:
-            spec = ENEMIES[e["k"]]
-            if (not _solid(e) and e["y"] < PLAYER_Y and e["y"] > -spec["h"]
-                    and abs(e["x"] - self.x) < half + spec["w"] / 2):
-                self._damage(e, dmg)
-        self.enemies = [e for e in self.enemies if e["hp"] > 0]
-        bo = self.boss
-        if bo and abs(bo["x"] - self.x) < half + BOSS_W / 2 and bo["y"] > 0:
-            self._damage_boss(dmg)
 
     def _update_wingman(self, dt, firing):
         if not self.ups["wingman"]:

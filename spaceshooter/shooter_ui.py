@@ -31,7 +31,6 @@ UPGRADE_COLORS = {
     "shield": (110, 170, 255),
     "life": (110, 255, 120),
     # rare ones
-    "laser": (255, 70, 70),
     "wingman": (120, 230, 255),
     "phase": (190, 140, 255),
     "boom": (255, 140, 40),
@@ -41,7 +40,7 @@ UPGRADE_COLORS = {
 }
 UPGRADE_SHORT = {"bullets": "BUL", "damage": "DMG", "rate": "RATE", "pierce": "PRC",
                  "homing": "HOM", "size": "BIG", "speed": "SPD", "shield": "SHD",
-                 "laser": "LASER", "wingman": "WING", "phase": "PHASE", "boom": "BOOM",
+                 "wingman": "WING", "phase": "PHASE", "boom": "BOOM",
                  "halo": "HALO", "phoenix": "PHOENIX", "slow": "SLOW"}
 
 
@@ -209,7 +208,6 @@ class ShooterUI:
             self.draw_coin(c["x"], c["y"], sh.COIN_R, spin=c["t"])
 
         if not g.game_over:
-            self.draw_beam(g)
             if g.ups.get("wingman"):
                 self.draw_wingman(g.wing_x, sh.PLAYER_Y + 14)
         if not g.game_over and not (g.invuln > 0 and int(g.invuln * 12) % 2 == 0):
@@ -264,7 +262,7 @@ class ShooterUI:
             if k == "life" or not lvl:
                 continue
             rare = sh.UPGRADES[k].get("rare")
-            label = UPGRADE_SHORT[k] if rare and lvl < 2 else "%s%d" % (UPGRADE_SHORT[k], lvl)
+            label = UPGRADE_SHORT[k] if rare else "%s%d" % (UPGRADE_SHORT[k], lvl)
             color = UPGRADE_COLORS[k]
             if k == "phoenix" and g.phoenix_used:
                 color = (90, 90, 110)
@@ -314,7 +312,7 @@ class ShooterUI:
         more bullets = more gun holes, damage = red stripes, fire rate = more
         engines, speed = wider wings and fins, pierce = green spike, homing =
         antennas, big bullets = a fat nose cannon, shield = blue panels, and
-        each rare upgrade has its own part (laser orb, halo, bomb pods...)."""
+        each rare upgrade has its own part (halo, bomb pods...)."""
         scr = self.screen
         ups = g.ups if g else {}
 
@@ -400,14 +398,6 @@ class ShooterUI:
         if u("pierce"):
             tip = y - 26 - 4 * u("pierce")
             pygame.draw.polygon(scr, (120, 255, 200), [(x - 3, y - 18), (x + 3, y - 18), (x, tip)])
-        # mega laser: glowing orb in the nose
-        if u("laser"):
-            charge = 0.0
-            if g:
-                charge = 1.0 if g.beam_active() else g.beam_charge / g.beam_charge_time()
-            r = 4 + int(5 * charge) + int(1.5 * math.sin(t * 15))
-            pygame.draw.circle(scr, (255, 60, 60), (x, y - 10), max(3, r))
-            pygame.draw.circle(scr, WHITE, (x, y - 10), max(1, r // 2))
         # holy halo above the ship
         if u("halo"):
             pygame.draw.ellipse(scr, (255, 230, 120), (x - 15, y - 42, 30, 9), 3)
@@ -463,21 +453,6 @@ class ShooterUI:
         pygame.draw.polygon(self.screen, (90, 160, 255),
                             [(x - 3, y + 10), (x + 3, y + 10), (x, y + 16 + flame)])
         self.draw_starfighter(x, y, 15, scale=0.55)
-
-    def draw_beam(self, g):
-        """Mega laser: the beam itself (charging glow is on the ship)."""
-        if not g.ups.get("laser") or not g.beam_active():
-            return
-        w = int(g.beam_width())
-        flick = int(3 * math.sin(time.monotonic() * 40))
-        top, bottom = 0, sh.PLAYER_Y - 18
-        x = int(g.x)
-        outer = pygame.Rect(x - w // 2 - flick, top, w + flick * 2, bottom - top)
-        pygame.draw.rect(self.screen, (200, 30, 40), outer)
-        inner = pygame.Rect(x - w // 4, top, max(4, w // 2), bottom - top)
-        pygame.draw.rect(self.screen, (255, 120, 120), inner)
-        core = pygame.Rect(x - max(2, w // 10), top, max(4, w // 5), bottom - top)
-        pygame.draw.rect(self.screen, WHITE, core)
 
     def draw_enemy(self, code, x, y, sent, e=None):
         scr = self.screen
@@ -708,11 +683,6 @@ class ShooterUI:
                 pygame.draw.rect(scr, (200, 60, 90), r)
                 pygame.draw.rect(scr, RED, (rect.x + 4, rect.y + 4,
                                             int((rect.w - 8) * pct / 100.0), 4))
-            lz = snap.get("lz", 0)
-            if lz:                                 # mega laser beam
-                bw = max(2, int(lz * s))
-                pygame.draw.rect(scr, (230, 50, 60), (x + snap["x"] * s - bw / 2, y,
-                                                      bw, sh.PLAYER_Y * s))
             for code, ex, ey, sent in snap.get("e", []):
                 w, h = ENEMY_SIZE[code]
                 w, h = max(4, int(w * s)), max(4, int(h * s))
