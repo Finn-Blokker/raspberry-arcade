@@ -264,7 +264,7 @@ class ShooterUI:
             if k == "life" or not lvl:
                 continue
             rare = sh.UPGRADES[k].get("rare")
-            label = UPGRADE_SHORT[k] if rare else "%s%d" % (UPGRADE_SHORT[k], lvl)
+            label = UPGRADE_SHORT[k] if rare and lvl < 2 else "%s%d" % (UPGRADE_SHORT[k], lvl)
             color = UPGRADE_COLORS[k]
             if k == "phoenix" and g.phoenix_used:
                 color = (90, 90, 110)
@@ -644,7 +644,7 @@ class ShooterUI:
     def draw_upgrade_box(self, g, o):
         k = o["k"]
         color = UPGRADE_COLORS[k]
-        rare = sh.UPGRADES[k].get("rare")
+        rare = g.is_rare_pick(k)
         t = time.monotonic()
         ready = o["y"] >= sh.BOX_Y and o["arm"] <= 0 and g.pick_lock <= 0
         bob = int(4 * math.sin(t * 3 + o["x"])) if ready else 0
