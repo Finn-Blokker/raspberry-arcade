@@ -87,14 +87,8 @@ MEDALS = ((255, 205, 60), (205, 215, 235), (220, 140, 80))   # gold, silver, bro
 CARD_INFO = {
     "main": ("STACK THE BLOCKS", "tetris"),
     "sh_main": ("BLAST THE ALIENS", "shooter"),
-    "pf_main": ("JUMP TO THE STARS", "platformer"),
-    "fg_main": ("DUEL YOUR WAY UP", "fighter"),
-    "gb_main": ("EAT THE LIGHT", "glowbug"),
     "pu_main": ("FASTER EVERY POINT", "pulsar"),
     "st_main": ("SPIN, THROW, FLY HIGH", "toss"),
-    "or_main": ("RUN, JUMP, SLIDE", "orbit"),
-    "vc_main": ("CLEAR THE ROOMS", "void"),
-    "gf_main": ("SWING, SLASH, SAVE THE WALL", "giant"),
     "sg_list": ("NEW GAMES TO TRY", None),
 }
 
@@ -392,22 +386,10 @@ class TitleUI:
     def draw_card_icon(self, state, box, t):
         if state == "main":
             self.draw_tetris_icon(box, t)
-        elif state == "pf_main":
-            self.draw_platformer_icon(box, t)
-        elif state == "fg_main":
-            self.draw_fighter_icon(box, t)
-        elif state == "gb_main":
-            self.draw_glowbug_icon(box, t)
         elif state == "pu_main":
             self.draw_pulsar_icon(box, t)
         elif state == "st_main":
             self.draw_toss_icon(box, t)
-        elif state == "or_main":
-            self.draw_orbit_icon(box, t)
-        elif state == "vc_main":
-            self.draw_void_icon(box, t)
-        elif state == "gf_main":
-            self.draw_giant_icon(box, t)
         elif state == "sg_list":
             self.draw_more_icon(box, t)
         else:
@@ -481,14 +463,8 @@ class TitleUI:
         self.text(tag, tag_font, NEON_CYAN if sel else (120, 140, 170),
                   (tx, rect.y + ty[1]))
         boards = {"tetris": self.scores, "shooter": self.scores_sh,
-                  "platformer": getattr(self, "scores_pf", None),
-                  "fighter": getattr(self, "scores_fg", None),
-                  "glowbug": getattr(self, "scores_gb", None),
                   "pulsar": getattr(self, "scores_pu", None),
-                  "toss": getattr(self, "scores_st", None),
-                  "orbit": getattr(self, "scores_or", None),
-                  "void": getattr(self, "scores_vc", None),
-                  "giant": getattr(self, "scores_gf", None)}
+                  "toss": getattr(self, "scores_st", None)}
         scores = boards.get(board)
         best = scores.best() if scores else 0
         if state == "sg_list":                    # more games: how many there are
@@ -605,39 +581,6 @@ class TitleUI:
             both.blit(grad, (0, 0))
             words.append(self._neon(both, glow, 26, 3))
         m["logo_sh_main"] = words
-        # SKY / HOPPER: green and gold neon
-        words = []
-        for word, top, bottom, glow in (("SKY", (230, 255, 230), (80, 220, 130), (90, 255, 150)),
-                                        ("HOPPER", (255, 248, 190), (255, 110, 80), (255, 150, 60))):
-            grad = self._gradient_text(f, word, top, bottom, 5)
-            shadow = self._spaced(f, word, (40, 0, 50), 5)
-            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
-            both.blit(shadow, (0, 6))
-            both.blit(grad, (0, 0))
-            words.append(self._neon(both, glow, 26, 3))
-        m["logo_pf_main"] = words
-        # SABER / BRAWL: blue blade-glow and red-gold
-        words = []
-        for word, top, bottom, glow in (("SABER", (235, 245, 255), (70, 150, 255), NEON_CYAN),
-                                        ("BRAWL", (255, 248, 190), (255, 60, 50), (255, 70, 60))):
-            grad = self._gradient_text(f, word, top, bottom, 5)
-            shadow = self._spaced(f, word, (40, 0, 50), 5)
-            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
-            both.blit(shadow, (0, 6))
-            both.blit(grad, (0, 0))
-            words.append(self._neon(both, glow, 26, 3))
-        m["logo_fg_main"] = words
-        # GLOW / BUG: lime and gold neon
-        words = []
-        for word, top, bottom, glow in (("GLOW", (245, 255, 220), (150, 255, 70), (160, 255, 90)),
-                                        ("BUG", (255, 250, 200), (255, 180, 40), (255, 200, 60))):
-            grad = self._gradient_text(f, word, top, bottom, 5)
-            shadow = self._spaced(f, word, (40, 0, 50), 5)
-            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
-            both.blit(shadow, (0, 6))
-            both.blit(grad, (0, 0))
-            words.append(self._neon(both, glow, 26, 3))
-        m["logo_gb_main"] = words
         # PULSAR: one word, blue-white with a violet glow
         f_big = pygame.font.Font(None, 150)
         grad = self._gradient_text(f_big, "PULSAR", (240, 245, 255), (90, 140, 255), 6)
@@ -657,39 +600,6 @@ class TitleUI:
             both.blit(grad, (0, 0))
             words.append(self._neon(both, glow, 26, 3))
         m["logo_st_main"] = words
-        # ORBIT / RUN: teal and gold
-        words = []
-        for word, top, bottom, glow in (("ORBIT", (225, 255, 250), (40, 210, 190), (60, 220, 200)),
-                                        ("RUN", (255, 250, 210), (255, 170, 40), NEON_PINK)):
-            grad = self._gradient_text(f, word, top, bottom, 5)
-            shadow = self._spaced(f, word, (40, 0, 50), 5)
-            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
-            both.blit(shadow, (0, 6))
-            both.blit(grad, (0, 0))
-            words.append(self._neon(both, glow, 26, 3))
-        m["logo_or_main"] = words
-        # VOID / CRAWL: violet and cyan
-        words = []
-        for word, top, bottom, glow in (("VOID", (240, 225, 255), (150, 80, 240), (170, 90, 255)),
-                                        ("CRAWL", (225, 255, 255), (60, 200, 240), (60, 220, 255))):
-            grad = self._gradient_text(f, word, top, bottom, 5)
-            shadow = self._spaced(f, word, (40, 0, 50), 5)
-            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
-            both.blit(shadow, (0, 6))
-            both.blit(grad, (0, 0))
-            words.append(self._neon(both, glow, 26, 3))
-        m["logo_vc_main"] = words
-        # GIANT / FALL: stone and sunset orange
-        words = []
-        for word, top, bottom, glow in (("GIANT", (245, 240, 230), (150, 140, 128), (200, 190, 170)),
-                                        ("FALL", (255, 235, 190), (255, 130, 40), (255, 140, 50))):
-            grad = self._gradient_text(f, word, top, bottom, 5)
-            shadow = self._spaced(f, word, (40, 0, 50), 5)
-            both = pygame.Surface((grad.get_width(), grad.get_height() + 6), pygame.SRCALPHA)
-            both.blit(shadow, (0, 6))
-            both.blit(grad, (0, 0))
-            words.append(self._neon(both, glow, 26, 3))
-        m["logo_gf_main"] = words
         panel = pygame.Surface((MENU_W, MENU_H), pygame.SRCALPHA)
         pygame.draw.rect(panel, PANEL_FILL + (238,), panel.get_rect(), border_radius=16)
         m["panel"] = panel
@@ -698,7 +608,7 @@ class TitleUI:
 
     def draw_game_menu(self, which, menu, top):
         """Main menu of one game ("main" = Tetris, "sh_main" = Space Shooter,
-        "pf_main" = Sky Hopper)."""
+        "pu_main" = Pulsar, "st_main" = Star Toss)."""
         a = self._title_assets()
         m = self._menu_assets()
         scr = self.screen
@@ -713,22 +623,10 @@ class TitleUI:
             pygame.draw.rect(scr, (b, b, min(255, b + 20)), (int(sx), int(y), size, size))
         if which == "main":
             self.draw_falling_pieces(t)
-        elif which == "pf_main":
-            self.draw_hopper_scene(t)
-        elif which == "fg_main":
-            self.draw_brawl_scene(t)
-        elif which == "gb_main":
-            self.draw_glowbug_scene(t)
         elif which == "pu_main":
             self.draw_pulsar_scene(t)
         elif which == "st_main":
             self.draw_toss_scene(t)
-        elif which == "or_main":
-            self.draw_orbit_scene(t)
-        elif which == "vc_main":
-            self.draw_void_scene(t)
-        elif which == "gf_main":
-            self.draw_giant_scene(t)
         else:
             self.draw_space_fight(t)
 

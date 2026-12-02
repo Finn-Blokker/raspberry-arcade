@@ -26,8 +26,7 @@ import pygame
 
 # The games live in their own folders next to this one (picade/tetris, picade/spaceshooter).
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for _game in ("tetris", "spaceshooter", "platformer", "fighter", "glowbug", "pulsar",
-              "startoss", "orbitrun", "voidcrawl", "giantfall"):
+for _game in ("tetris", "spaceshooter", "pulsar", "startoss"):
     sys.path.insert(0, os.path.join(_ROOT, _game))
 
 import multiplayer as mp
@@ -35,15 +34,8 @@ import shooter as sh
 from common import W, H, WHITE, GREY, GOLD, RED, GREEN
 from shooter import Shooter
 from shooter_ui import ShooterUI
-from platformer import Platformer
-from platformer_ui import PlatformerUI
-from fighter_ui import FighterUI
-from glowbug_ui import GlowbugUI
 from pulsar_ui import PulsarUI
 from toss_ui import TossUI
-from orbitrun_ui import OrbitRunUI
-from voidcrawl_ui import VoidCrawlUI
-from giantfall_ui import GiantfallUI
 from more_games_ui import MoreGamesUI
 from title_ui import TitleUI, ARCADE_NAME, HUD_LABEL, MEDALS, NEON_CYAN, NEON_PINK
 from tetris import Tetris, BOARD_X, BOARD_Y, CELL, COLORS, COLS, DAS_DELAY, DAS_RATE, MAX_SCORES, MAX_START_LEVEL, NAME_CHARS, NAME_LEN, ROTATIONS, ROWS
@@ -54,14 +46,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 SCORES_PATH = os.path.join(BASE_DIR, "highscores.json")
 SCORES_SHOOTER_PATH = os.path.join(BASE_DIR, "highscores_shooter.json")
-SCORES_PLATFORMER_PATH = os.path.join(BASE_DIR, "highscores_platformer.json")
-SCORES_FIGHTER_PATH = os.path.join(BASE_DIR, "highscores_fighter.json")
-SCORES_GLOWBUG_PATH = os.path.join(BASE_DIR, "highscores_glowbug.json")
 SCORES_PULSAR_PATH = os.path.join(BASE_DIR, "highscores_pulsar.json")
 SCORES_TOSS_PATH = os.path.join(BASE_DIR, "highscores_toss.json")
-SCORES_ORBIT_PATH = os.path.join(BASE_DIR, "highscores_orbit.json")
-SCORES_VOID_PATH = os.path.join(BASE_DIR, "highscores_void.json")
-SCORES_GIANT_PATH = os.path.join(BASE_DIR, "highscores_giant.json")
 
 # ----------------------------------------------------------------------------
 # Config
@@ -386,10 +372,6 @@ class Menu:
 # ----------------------------------------------------------------------------
 # Games shown in the start menu: (name, state that opens the game).
 # To add a game later, add an entry here plus its own handle_/draw_ methods.
-# (Sky Hopper, Saber Brawl, Glowbug, Orbit Run, Void Crawl and Giantfall are
-# taken off the menu but their code is still here: add their line back to show them.
-#  ("SKY HOPPER", "pf_main"), ("SABER BRAWL", "fg_main"), ("GLOWBUG", "gb_main"),
-#  ("ORBIT RUN", "or_main"), ("VOID CRAWL", "vc_main"), ("GIANTFALL", "gf_main"))
 GAMES = [("TETRIS", "main"), ("SPACE SHOOTER", "sh_main"), ("PULSAR", "pu_main"),
          ("STAR TOSS", "st_main"), ("MORE GAMES", "sg_list")]
 
@@ -401,12 +383,6 @@ GAME_MODES = {
     "shooter": [("CLASSIC", "THE NORMAL GAME"),
                 ("BOSS RUSH", "A BOSS FIGHT EVERY WAVE"),
                 ("ONE LIFE", "NO EXTRA LIVES")],
-    "platformer": [("CLASSIC", "THE NORMAL GAME"),
-                   ("TURBO", "EVERYTHING WAYYY FASTER!")],
-    "fighter": [("CLASSIC", "THE NORMAL GAME"),
-                ("GLASS JAW", "EVERY HIT DOES TRIPLE DAMAGE")],
-    "glowbug": [("CLASSIC", "THE NORMAL GAME"),
-                ("FRENZY", "EVERYTHING WAYYY FASTER, ALL SPIDERS AT ONCE")],
     "pulsar": [("CLASSIC", "THE LONGER NOBODY SCORES, THE FASTER THE BALL"),
                ("POWER", "POWER-UP ORBS: HIT THE BALL THROUGH THEM"),
                ("MULTIBALL", "AN EXTRA BALL FOR EVERY 5 POINTS (UP TO 3)"),
@@ -418,37 +394,26 @@ MP_MODES = {game: [m for m, _d in modes if not (game == "pulsar" and m == "BRICK
             for game, modes in GAME_MODES.items()}
 MP_NOTES = {}
 
-MENU_GAME = {"main": "tetris", "sh_main": "shooter", "pf_main": "platformer",
-             "fg_main": "fighter", "gb_main": "glowbug", "pu_main": "pulsar"}
+MENU_GAME = {"main": "tetris", "sh_main": "shooter", "pu_main": "pulsar"}
 
 # how each game starts a single player round (used by RANDOM on the start screen)
-GAME_STARTS = {"main": "start_game", "sh_main": "start_shooter", "pf_main": "start_platformer",
-               "fg_main": "start_fighter", "gb_main": "start_glowbug", "pu_main": "start_pulsar",
-               "st_main": "start_toss", "or_main": "start_orbit",
-               "vc_main": "start_void", "gf_main": "start_giantfall",
-               "sg_list": "start_random_more"}
+GAME_STARTS = {"main": "start_game", "sh_main": "start_shooter", "pu_main": "start_pulsar",
+               "st_main": "start_toss", "sg_list": "start_random_more"}
 RANDOM_ITEM = "RANDOM"
 
 # screens that paint their whole background themselves
-OWN_BACKGROUND = ("games", "main", "sh_main", "pf_main", "pf_play", "pf_pause", "pf_over",
-                  "fg_main", "fg_play", "fg_pause", "fg_over", "fg_help_pause",
-                  "gb_main", "gb_play", "gb_pause", "gb_over",
+OWN_BACKGROUND = ("games", "main", "sh_main",
                   "pu_main", "pu_play", "pu_pause", "pu_over",
                   "st_main", "st_play", "st_pause", "st_over",
-                  "or_main", "or_play", "or_pause", "or_over",
-                  "vc_main", "vc_play", "vc_pause", "vc_over",
-                  "gf_main", "gf_play", "gf_pause", "gf_over",
                   "sg_play", "sg_pause", "sg_over")
 # screens that show a game: sky behind it, but no neon grid
 GAME_VIEWS = ("play", "pause", "gameover", "sh_play", "sh_pause", "sh_over",
               "mp_play", "mp_countdown", "host_watch")
 
 # multiplayer: names and main menus of the games
-GAME_TITLES = {"tetris": "TETRIS", "shooter": "SPACE SHOOTER", "platformer": "SKY HOPPER",
-               "fighter": "SABER BRAWL", "glowbug": "GLOWBUG", "pulsar": "PULSAR",
-               "toss": "STAR TOSS", "orbit": "ORBIT RUN", "void": "VOID CRAWL", "giant": "GIANTFALL"}
-GAME_MENUS = {"tetris": "main", "shooter": "sh_main", "platformer": "pf_main",
-              "fighter": "fg_main", "glowbug": "gb_main", "pulsar": "pu_main"}
+GAME_TITLES = {"tetris": "TETRIS", "shooter": "SPACE SHOOTER", "pulsar": "PULSAR",
+               "toss": "STAR TOSS"}
+GAME_MENUS = {"tetris": "main", "shooter": "sh_main", "pulsar": "pu_main"}
 
 # Started with --host (see host/README.md): this Pi is the arcade's HOST. It
 # doesn't play: it picks a game, hosts it and shows everybody's screen live.
@@ -459,12 +424,11 @@ HOST_GAMES = ["tetris", "shooter", "pulsar"]
 # The name keyboard: a grid of big keys you walk over with the stick.
 KEY_ROWS = ("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ0123", "456789")
 KEY_ACTIONS = ("SPACE", "DEL", "OK")
-GUARDED_STATES = ("entry", "gameover", "sh_over", "pf_over", "fg_over", "gb_over", "pu_over", "st_over", "or_over", "vc_over", "gf_over", "sg_over", "mp_results",
+GUARDED_STATES = ("entry", "gameover", "sh_over", "pu_over", "st_over", "sg_over", "mp_results",
                   "host_results")
 
 
-class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, OrbitRunUI, VoidCrawlUI,
-          GiantfallUI, MoreGamesUI, TitleUI):
+class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
     def __init__(self):
         self.cfg = load_config()
         pygame.display.init()
@@ -491,14 +455,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         self.input = Input(self.cfg)
         self.scores = Scores(SCORES_PATH)
         self.scores_sh = Scores(SCORES_SHOOTER_PATH)
-        self.scores_pf = Scores(SCORES_PLATFORMER_PATH)
-        self.scores_fg = Scores(SCORES_FIGHTER_PATH)
-        self.scores_gb = Scores(SCORES_GLOWBUG_PATH)
         self.scores_pu = Scores(SCORES_PULSAR_PATH)
         self.scores_st = Scores(SCORES_TOSS_PATH)
-        self.scores_or = Scores(SCORES_ORBIT_PATH)
-        self.scores_vc = Scores(SCORES_VOID_PATH)
-        self.scores_gf = Scores(SCORES_GIANT_PATH)
         # the other game modes: one scoreboard each (highscores_tetris_chaos.json, ...)
         self.mode_idx = {game: 0 for game in GAME_MODES}
         self.mode_boards = {}
@@ -528,32 +486,12 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
                              "BACK"]),
             "sh_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
             "sh_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "pf_main": Menu(["SINGLE PLAYER", "MODE", "MULTIPLAYER", "SCOREBOARD", "BACK"]),
-            "pf_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
-            "pf_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "fg_main": Menu(["SINGLE PLAYER", "MODE", "MULTIPLAYER", "HOW TO PLAY",
-                             "SCOREBOARD", "BACK"]),
-            "fg_pause": Menu(["RESUME", "RESTART", "HOW TO PLAY", "MAIN MENU"]),
-            "fg_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "gb_main": Menu(["SINGLE PLAYER", "MODE", "MULTIPLAYER", "HOW TO PLAY",
-                             "SCOREBOARD", "BACK"]),
-            "gb_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
-            "gb_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
             "pu_main": Menu(["SINGLE PLAYER", "MODE", "MULTIPLAYER", "SCOREBOARD", "BACK"]),
             "pu_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
             "pu_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
             "st_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
             "st_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
             "st_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "or_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
-            "or_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
-            "or_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "vc_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
-            "vc_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
-            "vc_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "gf_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
-            "gf_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
-            "gf_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
             "sg_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MORE GAMES"]),
             "sg_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MORE GAMES"]),
             "mp": Menu(["PLAY WITHOUT HOST", "JOIN A GAME", "BACK"]),
@@ -651,10 +589,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         return game if mode == "CLASSIC" else "%s_%s" % (game, mode.lower().replace(" ", ""))
 
     def board(self, key):
-        base = {"tetris": self.scores, "shooter": self.scores_sh, "platformer": self.scores_pf,
-                "fighter": self.scores_fg, "glowbug": self.scores_gb, "pulsar": self.scores_pu,
-                "toss": self.scores_st, "orbit": self.scores_or,
-                "void": self.scores_vc, "giant": self.scores_gf}
+        base = {"tetris": self.scores, "shooter": self.scores_sh, "pulsar": self.scores_pu,
+                "toss": self.scores_st}
         return base[key] if key in base else self.mode_boards.get(key, self.scores)
 
     def mode_of(self, game):
@@ -1151,20 +1087,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
                 self.leave_client()
                 self.set_state("mp", reset=False)
             return
-        if self.mp_game == "fighter":
-            self.handle_fighter_mp(presses)
-            return
-        if self.mp_game in ("glowbug", "pulsar"):
-            self.handle_fighter_mp(presses)       # same: B1 = menu, the rest goes to the host
-            return
-        if self.mp_game == "platformer":
-            for a in presses:
-                if a == "button1":
-                    self.mp_menu_open = True
-                    self.menus["mp_pause"].sel = 0
-                    return
-                if not self.game.game_over:
-                    self.game.press(a)
+        if self.mp_game == "pulsar":
+            self.handle_sim_mp(presses)           # B1 = menu, the rest goes to the host
             return
         shooter = self.mp_game == "shooter"
         if self.game.game_over or shooter:       # shooter: BUTTON1 = menu, BUTTON2 = fire
@@ -1210,16 +1134,6 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         if msg.get("game") == "shooter":
             self.mp_game = "shooter"
             self.game = Shooter(seed, multiplayer=True, mode=gm)
-        elif msg.get("game") == "platformer":
-            self.mp_game = "platformer"
-            self.game = Platformer(seed, mode=gm)
-            self.pf_ghosts = {}
-        elif msg.get("game") == "fighter":
-            self.mp_game = "fighter"
-            self.game = self.fg_begin_versus(msg, seed)
-        elif msg.get("game") == "glowbug":
-            self.mp_game = "glowbug"
-            self.game = self.gb_begin_race(msg, seed)
         elif msg.get("game") == "pulsar":
             self.mp_game = "pulsar"
             self.game = self.pu_begin_versus(msg, seed)
@@ -1259,12 +1173,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
                         and self.game and not self.game.game_over):
                     self.game.queue_enemy(msg.get("k"), msg.get("fx", 0.5))
             elif kind == "fs":
-                if self.mp_game in ("fighter", "glowbug", "pulsar") and self.state in ("mp_play",
-                                                                             "mp_countdown"):
+                if self.mp_game == "pulsar" and self.state in ("mp_play", "mp_countdown"):
                     self.game.apply(msg)
-            elif kind == "ghosts":
-                if self.mp_game == "platformer" and self.state in ("mp_play", "mp_countdown"):
-                    self.pf_take_ghosts(msg.get("p"))
             elif kind == "over":
                 if self.state in ("mp_play", "mp_countdown"):
                     ranking = msg.get("ranking", [])
@@ -1284,27 +1194,16 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
                 board.merge(boards.get(key))
             self.scores.merge(boards.get("tetris"))
             self.scores_sh.merge(boards.get("shooter"))
-            self.scores_pf.merge(boards.get("platformer"))
-            self.scores_fg.merge(boards.get("fighter"))
-            self.scores_gb.merge(boards.get("glowbug"))
             self.scores_pu.merge(boards.get("pulsar"))
             self.scores_st.merge(boards.get("toss"))
-            self.scores_or.merge(boards.get("orbit"))
-            self.scores_vc.merge(boards.get("void"))
-            self.scores_gf.merge(boards.get("giant"))
         self.sync_timer -= dt
         if self.sync_timer <= 0:
             self.sync_timer = 5000
             out = {key: b.entries for key, b in self.mode_boards.items() if b.entries}
             self.sync.send({**out, "tetris": self.scores.entries, "shooter": self.scores_sh.entries,
-                            "platformer": self.scores_pf.entries,
-                            "fighter": self.scores_fg.entries,
-                            "glowbug": self.scores_gb.entries,
                             "pulsar": self.scores_pu.entries,
                             "toss": self.scores_st.entries,
-                            "orbit": self.scores_or.entries,
-                            "void": self.scores_vc.entries,
-                            "giant": self.scores_gf.entries})
+})
 
     def update(self, dt):
         self.sync_scores(dt)
@@ -1323,22 +1222,10 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
             self.update_single(dt)
         elif s == "sh_play":
             self.update_sh_play(dt)
-        elif s == "pf_play":
-            self.update_pf_play(dt)
-        elif s == "fg_play":
-            self.update_fg_play(dt)
-        elif s == "gb_play":
-            self.update_gb_play(dt)
         elif s == "pu_play":
             self.update_pu_play(dt)
         elif s == "st_play":
             self.update_st_play(dt)
-        elif s == "or_play":
-            self.update_or_play(dt)
-        elif s == "vc_play":
-            self.update_vc_play(dt)
-        elif s == "gf_play":
-            self.update_gf_play(dt)
         elif s == "sg_play":
             self.update_sg_play(dt)
         elif s == "mp_countdown":
@@ -1348,10 +1235,6 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
             self.update_mp_play(dt)
         elif s == "join":
             self.update_join()
-        elif s == "host_watch" and self.host and self.host.game == "platformer":
-            self.update_pf_host(dt)
-        elif s == "host_watch" and self.host and self.host.game == "fighter" and self.host.fight:
-            self.fg_animate(dt, self.host.fight)
 
     def update_single(self, dt):
         g = self.game
@@ -1363,13 +1246,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         if self.mp_game == "shooter":
             self.update_shooter_mp(dt)
             return
-        if self.mp_game == "platformer":
-            self.update_platformer_mp(dt)
-            return
-        if self.mp_game == "fighter":
-            self.update_fighter_mp(dt)
-            return
-        if self.mp_game in ("glowbug", "pulsar"):
+        if self.mp_game == "pulsar":
             self.send_mp_buttons()
             return
         g = self.game
@@ -1604,9 +1481,6 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         key = self.scores_game
         base = key.split("_")[0]
         shooter = base == "shooter"
-        platformer = base == "platformer"
-        fighter = base == "fighter"
-        glowbug = base == "glowbug"
         scores = self.board(key)
         mode = next((m for m, _d in GAME_MODES.get(base, [])
                      if self.board_key(base, m) == key), "CLASSIC")
@@ -1619,9 +1493,8 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
                   (cx, 112), "center")
         self.text("NAME", self.font_small, HUD_LABEL, (100, 140))
         self.text("SCORE", self.font_small, HUD_LABEL, (380, 140), "topright")
-        self.text("" if extra else "KILLS" if shooter else "METRES" if platformer else "WINS" if fighter else
-                  "LEVEL" if glowbug else "POINTS" if base == "pulsar" else
-                  "METRES" if base in ("toss", "orbit") else "FLOOR" if base == "void" else "WAVE" if base == "giant" else "LINES",
+        self.text("" if extra else "KILLS" if shooter else "POINTS" if base == "pulsar" else
+                  "METRES" if base == "toss" else "LINES",
                   self.font_small, HUD_LABEL,
                   (500, 140), "topright")
         if not scores.entries:
@@ -1739,7 +1612,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         if h.game == "tetris":
             self.text("START LEVEL  (UP / DOWN)  %d" % self.mp_level, self.font_small, WHITE,
                       (cx, 796), "center")
-        if h.game in ("fighter", "pulsar") and len(h.players) == 1:
+        if h.game == "pulsar" and len(h.players) == 1:
             self.text("WAITING FOR A 2ND PLAYER...", self.font_med, GREY, (cx, 840), "center")
         elif h.players:
             self.text("B2: START GAME", self.font_med, GREEN, (cx, 840), "center")
@@ -1767,15 +1640,6 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
 
     def draw_host_watch(self):
         h = self.host
-        if h.game == "platformer":
-            self.draw_pf_host_watch()
-            return
-        if h.game == "fighter":
-            self.draw_fg_host_watch()
-            return
-        if h.game == "glowbug":
-            self.draw_gb_host_watch()
-            return
         if h.game == "pulsar":
             self.draw_pu_host_watch()
             return
@@ -1915,15 +1779,7 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
         if self.mp_game == "pulsar":
             self.draw_pulsar_world(self.game)
             return
-        if self.mp_game == "glowbug":
-            self.draw_glowbug_world(self.game)
-            return
-        if self.mp_game == "fighter":
-            self.draw_fighter_world(self.game)
-            return
-        if self.mp_game == "platformer":
-            self.draw_platformer_world(self.game, mp=True)
-        elif self.mp_game == "shooter":
+        if self.mp_game == "shooter":
             self.draw_shooter_world(self.game, ("ALIVE", self.alive_text()))
         else:
             self.draw_play(("ALIVE", self.alive_text()))
@@ -1941,30 +1797,12 @@ class App(ShooterUI, PlatformerUI, FighterUI, GlowbugUI, PulsarUI, TossUI, Orbit
 
     def draw_mp_play(self):
         g = self.game
-        if self.mp_game in ("fighter", "glowbug", "pulsar"):
-            if self.mp_game == "fighter":
-                self.draw_fighter_world(g)
-            elif self.mp_game == "pulsar":
-                self.draw_pulsar_world(g)
-            else:
-                self.draw_glowbug_world(g)
+        if self.mp_game == "pulsar":
+            self.draw_pulsar_world(g)
             if self.mp_menu_open:
                 self.screen.blit(self.overlay, (0, 0))
                 self.draw_menu(self.menus["mp_pause"], "MENU",
                                lines=["THE GAME KEEPS GOING!"], top=330)
-            return
-        if self.mp_game == "platformer":
-            self.draw_platformer_world(g, mp=True)
-            if g.game_over and not self.mp_menu_open:
-                self.draw_glass(pygame.Rect(40, 395, W - 80, 125), 16, RED)
-                self.text("YOU FELL BEHIND!" if g.fell else "YOU ARE OUT!", self.font_big, RED,
-                          (W // 2, 440), "center")
-                self.text("WATCHING THE OTHERS...", self.font_small, WHITE,
-                          (W // 2, 490), "center")
-            if self.mp_menu_open:
-                self.screen.blit(self.overlay, (0, 0))
-                self.draw_menu(self.menus["mp_pause"], "MENU",
-                               lines=["THE GAME KEEPS RUNNING!"], top=330)
             return
         if self.mp_game == "shooter":
             self.draw_shooter_world(g, ("ALIVE", self.alive_text()))

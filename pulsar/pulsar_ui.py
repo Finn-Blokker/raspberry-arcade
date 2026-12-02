@@ -16,6 +16,7 @@ from common import W, H, WHITE, GOLD, RED
 
 MINE_COL = (80, 170, 255)            # your energy paddle (blue)
 OTHER_COL = (255, 70, 70)            # the computer's / the other player's (red)
+SIM_ACTIONS = ("up", "down", "left", "right", "button2")   # buttons sent to the host
 BALL_COL = (255, 235, 200)
 BRICK_COLS = [(255, 90, 90), (255, 160, 60), (245, 220, 80), (110, 225, 110),
               (80, 210, 235), (100, 130, 255), (190, 110, 255)]
@@ -113,6 +114,28 @@ class PulsarUI:
             me = sides.index(self.client.cid)
         self.__dict__["_fg_sent"] = (None, 0.0)
         return pu.PulsarVersus(seed, names, me, mode=str(msg.get("gm", "CLASSIC")))
+
+    def handle_sim_mp(self, presses):
+        """Multiplayer match the host runs: B1 = menu, the rest goes to the host."""
+        if "button1" in presses:
+            self.mp_menu_open = True
+            self.menus["mp_pause"].sel = 0
+            return
+        self.__dict__.setdefault("_fg_presses", []).extend(presses)
+
+    def send_mp_buttons(self):
+        """Send our buttons to the host whenever they change (and now and then anyway)."""
+        c = self.client
+        presses = self.__dict__.pop("_fg_presses", [])
+        if c is None:
+            return
+        held = set() if self.mp_menu_open else (self.input.held & set(SIM_ACTIONS))
+        presses = [] if self.mp_menu_open else [a for a in presses if a in SIM_ACTIONS]
+        last, when = self.__dict__.get("_fg_sent", (None, 0.0))
+        now = time.monotonic()
+        if presses or held != last or now - when > 0.25:
+            c.send_input(held, presses)
+            self.__dict__["_fg_sent"] = (held, now)
 
     def draw_pu_host_watch(self):
         h = self.host

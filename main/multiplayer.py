@@ -10,15 +10,11 @@ How it works
   show everybody's screen. When a player clears lines they tell the host, and
   the host picks a random OTHER living player (never the host, never the
   clearer) and sends them a garbage line with one hole at a random spot.
-* Sky Hopper (platformer): everybody climbs the same world. The host sends
-  every player's position to all players ~15 times per second ("ghosts"), so
-  each Pi can show the others as ghosts and pull its screen up to the leader.
-* Saber Brawl (fighter): exactly two players. The HOST runs the fight itself
-  (fighter.Versus): the players send their buttons ("in") the moment they
-  change, the host sends a snapshot of the fight ("fs") every frame and the
-  players just show it. With PLAY WITHOUT HOST one of the two Pis is the host.
-* Glowbug (light race): the same way, with up to 4 players in one maze.
-* Pulsar (paddle game): the same way, 2 players, first to 7 points.
+* Pulsar (paddle game): exactly two players. The HOST runs the match itself
+  (pulsar.PulsarVersus): the players send their buttons ("in") the moment
+  they change, the host sends a snapshot of the match ("fs") every frame and
+  the players just show it. First to 7 points. With PLAY WITHOUT HOST one of
+  the two Pis is the host.
 * Game modes: the host picks one in its lobby (set_mode). It is in the
   roster ("gm") so the players see it before the start, and in the start
   message, so every Pi builds its round in that mode.
@@ -40,10 +36,9 @@ COUNTDOWN = 3.0
 SILENCE_TIMEOUT = 10.0
 COLS, ROWS = 10, 20
 BOARD_LEN = COLS * ROWS
-GAME_KINDS = ("tetris", "shooter", "platformer", "fighter", "glowbug", "pulsar")
-SIM_GAMES = ("fighter", "glowbug", "pulsar")      # games the host runs itself
+GAME_KINDS = ("tetris", "shooter", "pulsar")
+SIM_GAMES = ("pulsar",)           # games the host runs itself
 FIGHT_ACTIONS = ("up", "down", "left", "right", "button2")
-GHOST_RATE = 1 / 15.0             # platformer: seconds between position updates
 ENEMY_KINDS = ("drone", "fighter", "tank")
 
 
@@ -267,10 +262,9 @@ class HostSession:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._last_roster = 0.0
-        self._last_ghosts = 0.0
         self.seed = 1
-        self.max_players = {"fighter": 2, "glowbug": 4, "pulsar": 2}.get(self.game, MAX_PLAYERS)
-        self.fight = None          # the game this host runs (fighter.Versus / glowbug.GlowRace)
+        self.max_players = {"pulsar": 2}.get(self.game, MAX_PLAYERS)
+        self.fight = None          # the game this host runs (pulsar.PulsarVersus)
         self.fight_cids = []       # the players in it, in order
         self._last_tick = 0.0
         self.game_mode = "CLASSIC"     # picked by the host in the lobby
@@ -416,15 +410,11 @@ class HostSession:
         if changed or now - self._last_roster > 1.0:
             self._send_roster()
             self._last_roster = now
-        if (self.game == "platformer" and self.phase == "playing"
-                and now - self._last_ghosts >= GHOST_RATE):
-            self._last_ghosts = now
-            self._send_ghosts()
         if self.game in SIM_GAMES and self.phase == "playing" and self.fight:
             self._tick_fight(now)
 
     def _tick_fight(self, now):
-        """Fighter / glowbug: run the game one frame with the players' buttons
+        """Pulsar: run the match one frame with the players' buttons
         and send everybody a snapshot of it."""
         dt = max(0.0, min(0.05, now - self._last_tick))
         self._last_tick = now
@@ -437,24 +427,15 @@ class HostSession:
             inputs.append((set(p["held"]), p["presses"]))
             p["presses"] = []
         f = self.fight
-        if self.game == "glowbug":
-            f.update(dt * 1000.0, inputs)
-            points = [b.total for b in f.racers]
-        elif self.game == "pulsar":
-            f.update(dt * 1000.0, inputs[0], inputs[1])
-            points = (f.points, f.cpu_points)
-        else:
-            f.update(dt * 1000.0, inputs[0], inputs[1])
-            points = (f.p_rounds, f.c_rounds)
+        f.update(dt * 1000.0, inputs[0], inputs[1])
+        points = (f.points, f.cpu_points)
         snap = f.snapshot()
         snap["t"] = "fs"
         self._broadcast(snap)
         for cid, pts in zip(self.fight_cids, points):
             if cid in self.players:
                 self.players[cid]["score"] = pts
-        if f.game_over and self.game == "glowbug":
-            self.finish()                     # ranked by pickups
-        elif f.game_over:
+        if f.game_over:
             w = f.match_winner()
             if w is not None:                 # the loser is out, the round ends
                 loser = self.fight_cids[1 - w]
@@ -462,14 +443,6 @@ class HostSession:
                     self.players[loser]["alive"] = False
                     self.death_order.append(loser)
             self.finish()
-
-    def _send_ghosts(self):
-        """Platformer: everybody's position, to everybody."""
-        ghosts = [{"cid": c, "name": p["name"], "alive": p["alive"], "b": p["board"]}
-                  for c, p in self.players.items()
-                  if isinstance(p["board"], dict) and not p["gone"]]
-        if ghosts:
-            self._broadcast({"t": "ghosts", "p": ghosts})
 
     def _on_msg(self, cid, msg, now):
         t = msg.get("t")
@@ -543,7 +516,7 @@ class HostSession:
             return False
         for cid in [c for c in self.players if c not in self.conns]:
             del self.players[cid]
-        if not self.players or (self.game in ("fighter", "pulsar") and len(self.players) != 2):
+        if not self.players or (self.game == "pulsar" and len(self.players) != 2):
             return False
         self.phase = "playing"
         self.level = level
@@ -563,15 +536,8 @@ class HostSession:
             for p in self.players.values():
                 p.update(held=set(), presses=[])
             gm = self.game_mode
-            if self.game == "fighter":
-                import fighter                # picade/fighter (main.py puts it on the path)
-                self.fight = fighter.Versus(self.seed, names, mode=gm)
-            elif self.game == "pulsar":
-                import pulsar                 # picade/pulsar
-                self.fight = pulsar.PulsarVersus(self.seed, names, mode=gm)
-            else:
-                import glowbug                # picade/glowbug
-                self.fight = glowbug.GlowRace(self.seed, names, mode=gm)
+            import pulsar                     # picade/pulsar (main.py puts it on the path)
+            self.fight = pulsar.PulsarVersus(self.seed, names, mode=gm)
             self._last_tick = time.monotonic()
             self.t_go = time.monotonic()      # the fight shows its own VS screen
             start.update(countdown=0, sides=self.fight_cids, names=names)
@@ -675,7 +641,7 @@ class ClientSession:
                     self.game_mode = str(data.get("gm", "CLASSIC"))[:16]
                     self.roster = [p for p in data.get("players", [])
                                    if isinstance(p, dict)]
-                elif t in ("start", "garbage", "enemy", "over", "full", "ghosts", "fs"):
+                elif t in ("start", "garbage", "enemy", "over", "full", "fs"):
                     out.append((t, data))
             else:
                 out.append((kind, data))
@@ -698,7 +664,7 @@ class ClientSession:
             self.conn.send({"t": "clear", "n": n})
 
     def send_input(self, held, presses):
-        """Fighter: our buttons (held now + newly pressed)."""
+        """Pulsar: our buttons (held now + newly pressed)."""
         if self.conn:
             self.conn.send({"t": "in", "h": sorted(held), "p": list(presses)})
 

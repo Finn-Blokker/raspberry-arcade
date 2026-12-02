@@ -191,122 +191,7 @@ The last player alive wins. In the round, Button 1 opens a small menu; the game 
 
 ---
 
-## 5b. Sky Hopper (platformer)
-
-Pick **SKY HOPPER** in the games menu: SINGLE PLAYER, SCOREBOARD, BACK.
-Climb as high as you can by jumping from platform to platform.
-
-| Button | In the game |
-|--------|-------------|
-| Left / Right | run left / right |
-| **Button 2** or **Up** | **jump** (hold it to jump higher) |
-| Down | drop down through the platform you stand on |
-| **Button 1** | **menu** (pause, restart, scoreboard, main menu) |
-
-* The screen follows you up, and after the first few metres it **keeps rising by itself**
-  (the red glow at the bottom). Fall off the bottom and the run is over.
-* **Green** platforms are normal, **pink** ones move, **orange** ones crumble shortly after
-  you land on them. Land on a **spring** for a huge jump: until you land again you glow
-  green and **smash every enemy you bump into** instead of getting hurt.
-* **Walkers** (purple spiky blobs) and **flyers** (red bats, higher up): jump on their head
-  to squash them (+50, and you bounce), touching them from the side costs a heart. You have 3.
-* Points: 5 per metre, 50 per squashed enemy, plus a bonus for every new
-  **zone** (every 150 m). Each zone gets harder and the sky changes colour.
-* The top 10 is kept in `highscores_platformer.json` (metres are shown next to the score)
-  and is shared with the other Pis like the other scoreboards.
-
-### Sky Hopper multiplayer
-
-Works like the other games' multiplayer (PLAY WITHOUT HOST, JOIN A GAME, or the arcade host), but it is a
-**race to the top**:
-
-* Everybody climbs the **same** world.
-* The other players are shown as **see-through ghosts** with their name above them, and the
-  little list at the top right shows everybody's height (you are gold, an X = out).
-* **Everybody's screen follows the highest player.** If you are too slow you drop off the
-  bottom of your screen and you are out (YOU FELL BEHIND!). You can keep watching the others.
-* Getting hit too often (3 hearts) also puts you out. The last player still climbing wins.
-* The host's LIVE VIEW shows one big screen that follows the leader, with every player in
-  their own colour.
-
-## 5c. Saber Brawl (fighting game)
-
-Pick **SABER BRAWL** in the games menu: SINGLE PLAYER, HOW TO PLAY, SCOREBOARD, BACK.
-Fight your way up a ladder of 6 computer opponents, one-on-one, best of 3 rounds each.
-After the 6th the ladder starts again and everybody hits harder. Lose a match and the run is over.
-
-| Button | In the game |
-|--------|-------------|
-| Left / Right | walk. **Holding away from the enemy blocks** |
-| Up | jump |
-| Down | crouch (ducks normal blasts). Down + away = low block |
-| **Button 2** | saber strike. Press it 3 times for strike, strike, kick |
-| Down + Button 2 | sweep (knocks down, has to be blocked crouching) |
-| Up + Button 2 | uppercut (beats enemies jumping at you) |
-| Button 2 in the air | dive kick (has to be blocked standing) |
-| Hold Button 2, let go | **Nova Blast** (energy ball). With a full POWER bar: SUPER BLAST |
-| **Button 1** | **menu** (pause, restart, how to play, main menu) |
-
-* Points: 10 per point of damage, plus a bonus for every round you win (health and time left,
-  +5000 for a PERFECT round without getting hit) and for every opponent you beat.
-* The top 10 is kept in `highscores_fighter.json` (opponents beaten are shown next to the
-  score) and is shared with the other Pis like the other scoreboards.
-
-### Saber Brawl multiplayer (1 vs 1)
-
-SABER BRAWL > MULTIPLAYER works like the other games' multiplayer, but it is always
-**exactly 2 players**, best of 3 rounds:
-
-* **PLAY WITHOUT HOST** on one Pi, **JOIN A GAME** on the other, then B2 on the first Pi starts
-  the fight. With only two Pis this is the way to go.
-* Or use the **arcade host Pi** (see `host/README.md`): it shows the fight big on its screen (LIVE VIEW)
-  while the two players fight from their own Pis. It starts when both players are in.
-* The host Pi runs the fight; the players' Pis send their buttons to it and show what it sends
-  back. A wired network (or good Wi-Fi) feels best.
-* Button 1 opens a small menu (the fight keeps going). If a player leaves, the other one wins.
-* Multiplayer fights don't go on the scoreboard; the results screen shows the rounds won.
-
-## 5d. Glowbug (maze game)
-
-Pick **GLOWBUG** in the games menu: SINGLE PLAYER, HOW TO PLAY, SCOREBOARD, BACK.
-You are a glowbug in a neon maze: eat every light while four spiders hunt you.
-
-| Button | In the game |
-|--------|-------------|
-| Stick | move. Press a turn a bit early: it is remembered until the next crossing |
-| **Button 2** | **FLASH**: stuns the spiders close to you for a moment |
-| **Button 1** | **menu** (pause, restart, scoreboard, main menu) |
-
-* Eat a big **spark** and the spiders get scared for a few seconds: catch them for 200, 400, 800
-  and 1600 points. Caught spiders roll back to their nest as a web ball.
-* You get a **FLASH** charge for every 60 lights you eat (max 3). Stunned spiders can't hurt you.
-* **Gems** appear twice per level under the nest: grab them for bonus points.
-* Each spider hunts differently: VIOLA comes straight at you, EMBER cuts you off, TEAL guards
-  the sparks near you and AMBER follows your trail.
-* 3 lives, an extra one every 10000 points. Each level is faster and the scare time is shorter.
-* The top 10 is kept in `highscores_glowbug.json` (the level reached is shown next to the
-  score) and is shared with the other Pis like the other scoreboards.
-
-### Glowbug multiplayer (light race)
-
-GLOWBUG > MULTIPLAYER works like the other games' multiplayer (the arcade host, PLAY WITHOUT HOST,
-JOIN A GAME). **2 to 4 players**, all in the **same maze**, **5 rounds**:
-
-* Collect the most **pickups**: light = 1, spark = 2, caught spider = 3, gem = 5.
-  Whoever has the most pickups after round 5 wins.
-* A round ends when every light is gone or after 75 seconds. Each round has the other maze
-  and the spiders get a bit faster.
-* Caught by a spider? You're out for a moment, then you come back at your start corner.
-* Your **FLASH** (B2) stuns the spiders near you *and* dazzles the other bugs near you for a
-  moment. Everybody starts every round with 1 flash and gets one more per 30 lights.
-* Every bug has its own colour and name; yours says YOU. The bar at the top shows everybody's
-  total (+ this round). Between rounds you see the standings.
-* With only two Pis: PLAY WITHOUT HOST on one, JOIN A GAME on the other. The arcade host
-  Pi (see `host/README.md`) shows the race big on its screen (LIVE VIEW).
-* Multiplayer races don't go on the scoreboard. If players leave and only one is left, that
-  player wins.
-
-## 5d2. Pulsar (paddle game)
+## 5b. Pulsar (paddle game)
 
 Pick **PULSAR** in the games menu. Your energy paddle is at the bottom, the computer's at the
 top. Get the plasma ball past the computer to score a point. **The longer nobody scores, the
@@ -341,12 +226,12 @@ With more than one ball you only lose a life when the last ball is gone.
 
 ### Pulsar multiplayer (1 vs 1)
 
-PULSAR > MULTIPLAYER works like Saber Brawl's: exactly **2 players**, **first to 7 points**.
+PULSAR > MULTIPLAYER works like the other games' multiplayer, but it is always exactly **2 players**, **first to 7 points**.
 PLAY WITHOUT HOST on one Pi, JOIN A GAME on the other (or use the arcade host Pi, see `host/README.md`).
 **Both players see their own (blue) paddle at the bottom** - the other player is red at the
 top. SMASH works for both. Multiplayer games don't go on the scoreboard.
 
-## 5d3. Star Toss (throwing game)
+## 5c. Star Toss (throwing game)
 
 Pick **STAR TOSS** in the games menu. At the bottom of a tall space shaft a launcher droid on a
 bobbing hover pad holds your astronaut on its arm.
@@ -384,7 +269,7 @@ bobbing hover pad holds your astronaut on its arm.
 * A game is **5 throws**. The score is the heights of all 5 added up (in metres); a throw lower
   than 12 m counts as 0. The top 10 is kept in `highscores_toss.json`. Single player only for now.
 
-## 5e. Game modes
+## 5d. Game modes
 
 Every game's menu has **MODE < ... >**: select it and press LEFT / RIGHT (or B2) to switch.
 The line at the bottom of the menu says what the mode does. SINGLE PLAYER, RESTART and the
@@ -399,9 +284,6 @@ whole round is played in it. Every mode works online except Pulsar BRICKS.
 | Tetris | CHAOS | every block is a brand new random shape (3 to 6 squares) |
 | Space Shooter | BOSS RUSH | a boss every wave (a bit weaker); you start with 3 free upgrades |
 | Space Shooter | ONE LIFE | 1 life and no extra lives |
-| Sky Hopper | TURBO | the whole game runs 1.75x faster, and the screen starts rising almost right away, and fast |
-| Saber Brawl | GLASS JAW | every hit does triple damage, for everybody |
-| Glowbug | FRENZY | the whole game runs 1.75x faster, the spiders are faster still, and they all come out at once |
 | Pulsar | MULTIBALL | an extra ball for every 5 points you have (up to 3 at once) |
 | Pulsar | SHRINK | your paddle gets a bit smaller with every point |
 | Pulsar | POWER | power-up orbs float across the middle: hit the ball through one and it's yours (WIDE paddle, MINI for the other side, x3 balls, SHIELD, FREEZE the other paddle, auto-SMASH); the computer collects them too |

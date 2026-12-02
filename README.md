@@ -17,9 +17,6 @@ Python and pygame, which is handy for testing.
 
 ## The games
 
-The code of Sky Hopper, Saber Brawl, Glowbug, Orbit Run, Void Crawl and Giantfall is
-still in this repo, but they are not on the menu (see `GAMES` in `main/main.py`).
-
 | Game | What it is | Multiplayer |
 |------|------------|-------------|
 | **Tetris** | Stack the falling blocks and clear lines. | ✅ battle: your lines go to the others as garbage |
@@ -206,9 +203,6 @@ picade/
 │   └── TUTORIAL.md                               ← the full guide
 ├── tetris/        Tetris
 ├── spaceshooter/  Space Shooter
-├── platformer/    Sky Hopper
-├── fighter/       Saber Brawl
-├── glowbug/       Glowbug
 ├── pulsar/        Pulsar
 ├── startoss/      Star Toss
 ├── host/          the arcade host Pi: live view of everyone + the arcade's own Wi-Fi
