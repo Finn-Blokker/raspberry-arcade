@@ -1,6 +1,6 @@
 # The Nova Arcade 🕹️
 
-A home-made arcade for the **Raspberry Pi**: eight games in one menu, made for a tall
+A home-made arcade for the **Raspberry Pi**: nine games in one menu, made for a tall
 (portrait) screen and a simple controller with **a stick and two buttons**. It has
 high-score tables, game modes, and LAN multiplayer between several Pis.
 
@@ -27,6 +27,7 @@ Python and pygame, which is handy for testing.
 | **Pulsar** | A paddle game: the longer nobody scores, the faster the ball. | ✅ 1 vs 1 |
 | **Star Toss** | Hold to spin, let go to throw, and helpers on the walls throw you higher. | single player |
 | **Orbit Run** | An endless runner on three rails in a space station: switch rails, jump crates, slide under laser gates, grab orbs and power-ups. | single player |
+| **Void Crawl** | A room-by-room dungeon shooter on a wrecked space station: clear each room, grab upgrades, beat the boss and go a floor deeper. | single player |
 
 The start menu also has a **RANDOM GAME** button.
 
@@ -62,6 +63,7 @@ its own top 10. In multiplayer, the host picks the mode in the lobby.
 | | BRICKS | A brick breaker: a smash plows straight through | ❌ single player only |
 | **Star Toss** | *(one mode)* | Hold to spin, let go to throw | ❌ single player only |
 | **Orbit Run** | *(one mode)* | Run, jump, slide - faster the further you get | ❌ single player only |
+| **Void Crawl** | *(one mode)* | Clear rooms, collect upgrades, beat the boss of each floor | ❌ single player only |
 
 ---
 
