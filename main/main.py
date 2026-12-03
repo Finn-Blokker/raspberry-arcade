@@ -385,7 +385,8 @@ GAME_MODES = {
                ("CHAOS", "EVERY BLOCK IS A RANDOM NEW SHAPE!")],
     "shooter": [("CLASSIC", "THE NORMAL GAME"),
                 ("BOSS RUSH", "A BOSS FIGHT EVERY WAVE"),
-                ("ONE LIFE", "NO EXTRA LIVES")],
+                ("ONE LIFE", "NO EXTRA LIVES"),
+                ("CO-OP", "2 PLAYERS ON 2 PIS - ONE SHARED SCORE")],
     "pulsar": [("CLASSIC", "THE LONGER NOBODY SCORES, THE FASTER THE BALL"),
                ("POWER", "POWER-UP ORBS: HIT THE BALL THROUGH THEM"),
                ("MULTIBALL", "AN EXTRA BALL FOR EVERY 5 POINTS (UP TO 3)"),
@@ -395,7 +396,7 @@ GAME_MODES = {
 # modes that work in multiplayer (the host picks one in the lobby)
 MP_MODES = {game: [m for m, _d in modes if not (game == "pulsar" and m == "BRICKS")]
             for game, modes in GAME_MODES.items()}
-MP_NOTES = {}
+MP_NOTES = {("shooter", "CO-OP"): "2 PLAYERS, ONE GAME - ONE SHARED SCORE"}
 
 MENU_GAME = {"main": "tetris", "sh_main": "shooter", "pu_main": "pulsar"}
 
@@ -534,6 +535,7 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         self.countdown = 3.0
         self.mp_ranking = []
         self.mp_self = False              # "play without host": this Pi hosts AND plays
+        self.mp_coop = False              # this round is Space Shooter CO-OP
 
     # -- display
     def apply_display(self):
@@ -985,6 +987,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                 if h.start_game(self.mp_level if self.mp_game == "tetris" else 1):
                     self.host_menu_open = False
                     self.set_state("host_watch")
+                elif h.is_coop() and len(h.players) > 2:
+                    self.say("CO-OP IS FOR EXACTLY 2 PLAYERS")
                 else:
                     self.say("WAITING FOR PLAYERS...")
                 return
@@ -1069,6 +1073,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
             elif a == "button2":
                 if len(self.host.players) < 2:
                     self.say("WAITING FOR OTHER PLAYERS...")
+                elif self.host.is_coop() and len(self.host.players) > 2:
+                    self.say("CO-OP IS FOR EXACTLY 2 PLAYERS")
                 else:
                     self.host.start_game(self.mp_level if self.mp_game == "tetris" else 1)
                 return
@@ -1090,7 +1096,7 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                 self.leave_client()
                 self.set_state("mp", reset=False)
             return
-        if self.mp_game == "pulsar":
+        if self.mp_game == "pulsar" or self.mp_coop:
             self.handle_sim_mp(presses)           # B1 = menu, the rest goes to the host
             return
         shooter = self.mp_game == "shooter"
@@ -1114,6 +1120,7 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                 self.set_state("mp", reset=False)
 
     def leave_client(self):
+        self.mp_coop = False
         if self.client:
             self.client.close()
             self.client = None
@@ -1134,7 +1141,11 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         except (TypeError, ValueError):
             seed, level, self.countdown = 1, 1, 3.0
         gm = str(msg.get("gm", "CLASSIC"))
-        if msg.get("game") == "shooter":
+        self.mp_coop = msg.get("game") == "shooter" and gm == sh.COOP_MODE
+        if self.mp_coop:
+            self.mp_game = "shooter"
+            self.game = self.sh_begin_coop(msg, seed)
+        elif msg.get("game") == "shooter":
             self.mp_game = "shooter"
             self.game = Shooter(seed, multiplayer=True, mode=gm)
         elif msg.get("game") == "pulsar":
@@ -1176,7 +1187,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                         and self.game and not self.game.game_over):
                     self.game.queue_enemy(msg.get("k"), msg.get("fx", 0.5))
             elif kind == "fs":
-                if self.mp_game == "pulsar" and self.state in ("mp_play", "mp_countdown"):
+                if ((self.mp_game == "pulsar" or self.mp_coop)
+                        and self.state in ("mp_play", "mp_countdown")):
                     self.game.apply(msg)
             elif kind == "over":
                 if self.state in ("mp_play", "mp_countdown"):
@@ -1184,6 +1196,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                     self.mp_ranking = ranking if isinstance(ranking, list) else []
                     self.mp_menu_open = False
                     self.set_state("mp_results")
+                    if self.mp_coop:
+                        self.sh_coop_over(msg.get("coop"))
 
     # ------------------------------------------------------------------
     # Update
@@ -1246,6 +1260,10 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
             self.finish_run("tetris", g, g.lines, g.level, "gameover")
 
     def update_mp_play(self, dt):
+        if self.mp_coop:
+            self.send_mp_buttons()
+            self.game.scroll_stars(dt / 1000.0)
+            return
         if self.mp_game == "shooter":
             self.update_shooter_mp(dt)
             return
@@ -1532,7 +1550,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         self.draw_sparkles(t, 260)
         self.text("SCORE  %d" % self.entry_ctx["score"], self.font_big, GOLD,
                   (cx, 222), "center")
-        self.text("ENTER YOUR NAME", self.font_small, NEON_CYAN, (cx, 278), "center")
+        self.text(self.entry_ctx.get("prompt", "ENTER YOUR NAME"), self.font_small, NEON_CYAN,
+                  (cx, 278), "center")
         # the name so far: one slot per letter, a blinking line where the next one goes
         name = self.name_text
         step = 44
@@ -1615,7 +1634,12 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         if h.game == "tetris":
             self.text("START LEVEL  (UP / DOWN)  %d" % self.mp_level, self.font_small, WHITE,
                       (cx, 796), "center")
-        if h.game == "pulsar" and len(h.players) == 1:
+        need = h.needed_players()
+        if need and len(h.players) > need:
+            self.text("%s IS FOR EXACTLY %d PLAYERS" % (h.game_mode if h.is_coop() else "PULSAR",
+                                                        need),
+                      self.font_med, RED, (cx, 840), "center")
+        elif need and len(h.players) == 1:
             self.text("WAITING FOR A 2ND PLAYER...", self.font_med, GREY, (cx, 840), "center")
         elif h.players:
             self.text("B2: START GAME", self.font_med, GREEN, (cx, 840), "center")
@@ -1645,6 +1669,9 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         h = self.host
         if h.game == "pulsar":
             self.draw_pu_host_watch()
+            return
+        if h.fight is not None and h.game == "shooter":    # CO-OP: the host runs it
+            self.draw_sh_host_watch()
             return
         now = time.monotonic()
         cx = W // 2
@@ -1702,8 +1729,11 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
             self.screen.blit(self.overlay, (0, 0))
             self.draw_menu(self.menus["host_pause"], "HOST MENU", top=330)
 
-    def draw_ranking(self, ranking, me):
+    def draw_ranking(self, ranking, me, coop=False):
         cx = W // 2
+        if coop:
+            self.draw_coop_results(ranking, me)          # CO-OP: one team, one score
+            return
         self.text("ROUND OVER", self.font_big, GOLD, (cx, 100), "center")
         for i, r in enumerate(ranking[:mp.MAX_PLAYERS]):
             y = 190 + i * 62
@@ -1718,12 +1748,12 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                       (cx, 760), "center")
 
     def draw_host_results(self):
-        self.draw_ranking(self.host.ranking, None)
+        self.draw_ranking(self.host.ranking, None, getattr(self.host.fight, "coop", False))
         self.text("B1/B2: BACK TO LOBBY", self.font_small, GREY, (W // 2, H - 35), "center")
 
     def draw_mp_results(self):
         me = self.client.cid if self.client else None
-        self.draw_ranking(self.mp_ranking, me)
+        self.draw_ranking(self.mp_ranking, me, self.mp_coop)
         self.text("B1/B2: BACK TO LOBBY", self.font_small, GREY, (W // 2, H - 35), "center")
 
     def draw_join(self):
@@ -1779,6 +1809,9 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         self.text("B1: LEAVE", self.font_small, GREY, (cx, H - 35), "center")
 
     def draw_mp_countdown(self):
+        if self.mp_coop:
+            self.draw_shooter_world(self.game)
+            return
         if self.mp_game == "pulsar":
             self.draw_pulsar_world(self.game)
             return
@@ -1800,8 +1833,11 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
 
     def draw_mp_play(self):
         g = self.game
-        if self.mp_game == "pulsar":
-            self.draw_pulsar_world(g)
+        if self.mp_game == "pulsar" or self.mp_coop:
+            if self.mp_coop:
+                self.draw_shooter_world(g)
+            else:
+                self.draw_pulsar_world(g)
             if self.mp_menu_open:
                 self.screen.blit(self.overlay, (0, 0))
                 self.draw_menu(self.menus["mp_pause"], "MENU",

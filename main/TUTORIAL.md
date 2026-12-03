@@ -189,6 +189,23 @@ enemy appears at the top of their screen (at the same spot where you shot it, wi
 so you can see it came from a rival). Enemies that were sent to you are not passed on again.
 The last player alive wins. In the round, Button 1 opens a small menu; the game keeps running.
 
+### Space Shooter CO-OP (2 players, one game)
+Pick **MODE < CO-OP >** in the Space Shooter menu (or in the lobby) to play **together**
+instead of against each other. It needs exactly **2 Pis** (every cabinet has one stick):
+SINGLE PLAYER in CO-OP mode takes you to the multiplayer menu. One Pi picks
+**PLAY WITHOUT HOST**, the other **JOIN A GAME** (or both join the arcade host).
+* Both ships fly in the **same** game and both can shoot. Your ship says **YOU** under it;
+  player 2's ship has gold stripes.
+* **One score for the team** (TEAM at the top left), and the team shares **5 lives**, the coins
+  and every upgrade: either player can shoot an upgrade box and both ships get it.
+* Enemies aim at the nearest ship, and they (and the bosses) have more HP, because there are
+  two guns. After 3 seconds of GET READY the first wave starts.
+* When the team's last life is gone the round ends. If the score makes the CO-OP top 10,
+  **player 1 types the team name** (`highscores_shooter_co-op.json`, shared with the other Pis).
+* How it works: the host (or the PLAY WITHOUT HOST Pi) runs the game, the players send their
+  buttons and get a picture of the game ~40 times a second, like Pulsar multiplayer. If one
+  player leaves, the round ends.
+
 ---
 
 ## 5b. Pulsar (paddle game)
@@ -277,13 +294,15 @@ RANDOM GAME button on the start screen all use the mode that is picked. Every mo
 **own top 10** (`highscores_tetris_chaos.json` and so on), shared with the other Pis.
 **Multiplayer:** the host picks the mode in its lobby with **LEFT / RIGHT** (for Tetris,
 UP / DOWN sets the start level); everybody who joined sees the mode before the start, and the
-whole round is played in it. Every mode works online except Pulsar BRICKS.
+whole round is played in it. Every mode works online except Pulsar BRICKS, and Space
+Shooter CO-OP works *only* online (exactly 2 players).
 
 | Game | Mode | What changes |
 |------|------|--------------|
 | Tetris | CHAOS | every block is a brand new random shape (3 to 6 squares) |
 | Space Shooter | BOSS RUSH | a boss every wave (a bit weaker); you start with 3 free upgrades |
 | Space Shooter | ONE LIFE | 1 life and no extra lives |
+| Space Shooter | CO-OP | 2 players on 2 Pis in **one** game: both shoot, one shared score, shared lives and upgrades; multiplayer only (see section 5) |
 | Pulsar | MULTIBALL | an extra ball for every 5 points you have (up to 3 at once) |
 | Pulsar | SHRINK | your paddle gets a bit smaller with every point |
 | Pulsar | POWER | power-up orbs float across the middle: hit the ball through one and it's yours (WIDE paddle, MINI for the other side, x3 balls, SHIELD, FREEZE the other paddle, auto-SMASH); the computer collects them too |

@@ -2,6 +2,10 @@
 Screens, menus and drawing for the Space Shooter.
 This is a mixin: main.py's App inherits from it, so everything here can use
 App's helpers (self.text, self.draw_menu, self.set_state, ...).
+
+CO-OP (two Pis, one game, one shared score): the host runs shooter.ShooterCoop
+and sends snapshots, like Pulsar multiplayer. Both ships are drawn here; each
+has its own colour and the player's name under it.
 """
 import math
 import time
@@ -38,6 +42,8 @@ UPGRADE_COLORS = {
     "phoenix": (255, 120, 40),
     "slow": (130, 180, 255),
 }
+SHIP_COLORS = ((90, 220, 255), (255, 170, 60))   # co-op: player 1 / player 2
+SHIP_STRIPES = (None, (255, 190, 40))            # player 2's ship has gold stripes
 UPGRADE_SHORT = {"bullets": "BUL", "damage": "DMG", "rate": "RATE", "pierce": "PRC",
                  "homing": "HOM", "size": "BIG", "speed": "SPD", "shield": "SHD",
                  "wingman": "WING", "phase": "PHASE", "boom": "BOOM",
@@ -57,7 +63,8 @@ class ShooterUI:
     # Single player flow
     # ------------------------------------------------------------------
     def start_shooter(self):
-        self.game = sh.Shooter(mode=self.mode_of("shooter"))
+        mode = self.mode_of("shooter")              # (CO-OP needs 2 Pis: plays CLASSIC)
+        self.game = sh.Shooter(mode=mode if mode in sh.MODES else "CLASSIC")
         self.set_state("sh_play")
 
     def handle_sh_main(self, presses):
@@ -72,7 +79,11 @@ class ShooterUI:
         if kind == "back":
             self.set_state("games", reset=False)
         elif kind == "ok":
-            if idx == 0:
+            if idx == 0 and self.mode_of("shooter") == sh.COOP_MODE:
+                self.mp_game = "shooter"                 # co-op is played on 2 Pis
+                self.set_state("mp")
+                self.say("CO-OP: PLAY WITHOUT HOST, THE OTHER PI JOINS", 3.5)
+            elif idx == 0:
                 self.start_shooter()
             elif idx == 1:
                 self.mp_game = "shooter"
@@ -148,6 +159,64 @@ class ShooterUI:
             c.send_state(g.snapshot(), g.score, g.kills, g.wave)
 
     # ------------------------------------------------------------------
+    # CO-OP (the host runs the game, see multiplayer.py)
+    # ------------------------------------------------------------------
+    def sh_begin_coop(self, msg, seed):
+        names = msg.get("names")
+        sides = msg.get("sides")
+        if not (isinstance(names, list) and len(names) == 2):
+            names = ["P1", "P2"]
+        me = None
+        if isinstance(sides, list) and self.client and self.client.cid in sides:
+            me = sides.index(self.client.cid)
+        self.__dict__["_fg_sent"] = (None, 0.0)
+        return sh.ShooterCoop(seed, names, me)
+
+    def sh_coop_over(self, info):
+        """The team's run ended. Player 1's Pi saves the shared score (one
+        entry for the team, in the CO-OP top 10); the shared scoreboard
+        sends it to the other Pis."""
+        g = self.game
+        if isinstance(info, dict):
+            try:
+                g.score = max(g.score, int(info.get("score", 0)))
+                g.kills = max(g.kills, int(info.get("kills", 0)))
+            except (TypeError, ValueError):
+                pass
+        if g.me != 0:
+            return
+        key = self.board_key("shooter", sh.COOP_MODE)
+        scores = self.board(key)
+        if g.score > 0 and scores.qualifies(g.score):
+            self.entry_ctx = {"scores": scores, "score": g.score, "lines": g.kills,
+                              "level": g.wave, "ret": "mp_results", "game": key,
+                              "prompt": "ENTER YOUR TEAM NAME"}
+            self.set_state("entry")
+
+    def draw_sh_host_watch(self):
+        self.draw_shooter_world(self.host.fight)
+        if self.host_menu_open:
+            self.screen.blit(self.overlay, (0, 0))
+            self.draw_menu(self.menus["host_pause"], "HOST MENU", top=330)
+
+    def draw_coop_results(self, ranking, me):
+        cx = W // 2
+        self.text("CO-OP OVER", self.font_big, GOLD, (cx, 100), "center")
+        score = ranking[0].get("score", 0) if ranking else 0
+        self.text("TEAM SCORE", self.font_med, WHITE, (cx, 200), "center")
+        self.text(str(score), self.font_huge, GOLD, (cx, 270), "center")
+        for i, r in enumerate(ranking[:2]):
+            mine = me is not None and r.get("cid") == me
+            self.text("P%d  %s%s" % (i + 1, r.get("name", "?"), "  (YOU)" if mine else ""),
+                      self.font_med, SHIP_COLORS[i], (cx, 380 + i * 52), "center")
+        g = self.game
+        if getattr(g, "coop", False):
+            self.text("KILLS %d    WAVE %d" % (g.kills, g.wave), self.font_small, GREY,
+                      (cx, 500), "center")
+        self.text("ONE SCORE FOR THE TEAM - P1 TYPES THE TEAM NAME", self.font_tiny,
+                  (200, 190, 240), (cx, 560), "center")
+
+    # ------------------------------------------------------------------
     # Drawing: menus
     # ------------------------------------------------------------------
     def draw_sh_main(self):
@@ -185,8 +254,9 @@ class ShooterUI:
                 pygame.draw.circle(scr, (110, 50, 150), (int(e["x"]), int(e["y"])),
                                    sh.CURSE_R, 2)
         if g.ups.get("halo") and not g.game_over:
-            self.draw_aura(g.x, int(g.y), sh.HALO_R, (255, 200, 60), 34)
-            pygame.draw.circle(scr, (255, 220, 110), (int(g.x), int(g.y)), sh.HALO_R, 1)
+            for _i in self.shooter_ships(g):
+                self.draw_aura(g.x, int(g.y), sh.HALO_R, (255, 200, 60), 34)
+                pygame.draw.circle(scr, (255, 220, 110), (int(g.x), int(g.y)), sh.HALO_R, 1)
 
         for o in g.boxes:
             self.draw_upgrade_box(g, o)
@@ -209,29 +279,56 @@ class ShooterUI:
         for c in g.coin_drops:
             self.draw_coin(c["x"], c["y"], sh.COIN_R, spin=c["t"])
 
-        if not g.game_over:
-            if g.ups.get("wingman"):
-                self.draw_wingman(g.wing_x, int(g.y) + 14)
-        if not g.game_over and not (g.invuln > 0 and int(g.invuln * 12) % 2 == 0):
-            self.draw_player_ship(g.x, int(g.y), g)
-            if g.shield > 0:
-                pygame.draw.circle(scr, (110, 170, 255), (int(g.x), int(g.y)),
-                                   34, 2 + g.shield)
+        coop = getattr(g, "coop", False)
+        for i in self.shooter_ships(g):
+            if not g.game_over:
+                if g.ups.get("wingman"):
+                    self.draw_wingman(g.wing_x, int(g.y) + 14)
+                if coop:                                 # name tag under each ship
+                    tag = "YOU" if g.me == i else g.names[i]
+                    self.text(tag, self.font_tiny, SHIP_COLORS[i],
+                              (int(g.x), int(g.y) + 40), "midtop")
+            if not g.game_over and not (g.invuln > 0 and int(g.invuln * 12) % 2 == 0):
+                self.draw_player_ship(g.x, int(g.y), g, SHIP_STRIPES[i] if coop else None)
+                if g.shield > 0:
+                    pygame.draw.circle(scr, (110, 170, 255), (int(g.x), int(g.y)),
+                                       34, 2 + g.shield)
 
         for x, y, age, max_age, color in g.effects:
             if age < 0:
                 continue
             r = int(6 + 28 * age / max_age)
             pygame.draw.circle(scr, color, (int(x), int(y)), r, 3)
-        if g.cursed and not g.game_over:
-            self.text("CURSED - CAN'T SHOOT", self.font_small, (200, 120, 255),
-                      (int(g.x), int(g.y) - 62), "center")
+        for _i in self.shooter_ships(g):
+            if g.cursed and not g.game_over:
+                self.text("CURSED - CAN'T SHOOT", self.font_small, (200, 120, 255),
+                          (int(g.x), int(g.y) - 62), "center")
 
         self.draw_shooter_hud(g, extra)
+        if coop and g.ready > 0 and not g.game_over:
+            self.text("CO-OP!", self.font_big, GOLD, (W // 2, 330), "center")
+            self.text("GET READY %d" % math.ceil(g.ready), self.font_med, WHITE,
+                      (W // 2, 390), "center")
+            self.text("ONE TEAM - ONE SCORE - SHARED LIVES", self.font_small, GREY,
+                      (W // 2, 430), "center")
+
+    def shooter_ships(self, g):
+        """Yields every ship's index; for co-op the ship is loaded into g
+        first, so the drawing code can use g.x, g.y, g.invuln, ... as usual."""
+        if getattr(g, "coop", False):
+            for i in g.each_ship():
+                yield i
+            g._load(g.ships[g.me or 0])
+        else:
+            yield 0
 
     def draw_shooter_hud(self, g, extra):
         scr = self.screen
-        self.text("SCORE %d" % g.score, self.font_small, WHITE, (16, 12))
+        if getattr(g, "coop", False):
+            self.text("TEAM %d" % g.score, self.font_small, WHITE, (16, 12))
+            self.text("CO-OP", self.font_tiny, GOLD, (W - 16, 44), "topright")
+        else:
+            self.text("SCORE %d" % g.score, self.font_small, WHITE, (16, 12))
         if g.boss:
             self.text("WAVE %d - BOSS" % g.boss_wave, self.font_small, RED,
                       (W // 2, 12), "midtop")
@@ -245,10 +342,15 @@ class ShooterUI:
             pygame.draw.rect(scr, WHITE, bar, 1, border_radius=4)
         else:
             self.text("WAVE %d" % g.wave, self.font_small, GREY, (W // 2, 12), "midtop")
-        for i in range(max(0, g.lives)):                 # lives as small ships
-            x = W - 28 - i * 32
-            pygame.draw.polygon(scr, (90, 220, 255),
-                                [(x, 12), (x - 12, 34), (x, 28), (x + 12, 34)])
+        if getattr(g, "coop", False):                    # team lives: one ship + count
+            x = W - 28
+            pygame.draw.polygon(scr, GOLD, [(x, 12), (x - 12, 34), (x, 28), (x + 12, 34)])
+            self.text("%d x" % max(0, g.lives), self.font_small, GOLD, (x - 18, 24), "midright")
+        else:
+            for i in range(max(0, g.lives)):             # lives as small ships
+                x = W - 28 - i * 32
+                pygame.draw.polygon(scr, (90, 220, 255),
+                                    [(x, 12), (x - 12, 34), (x, 28), (x + 12, 34)])
         # progress bar to the next upgrade choice
         frac = g.upgrade_progress
         pygame.draw.rect(scr, (40, 40, 60), (16, 44, 160, 8))
@@ -309,7 +411,7 @@ class ShooterUI:
             cache[key] = surf
         self.screen.blit(surf, (int(x) - r, int(y) - r))
 
-    def draw_player_ship(self, x, y, g=None):
+    def draw_player_ship(self, x, y, g=None, stripe=None):
         """The ship. Every upgrade adds something you can see:
         more bullets = more gun holes, damage = red stripes, fire rate = more
         engines, speed = wider wings and fins, pierce = green spike, homing =
@@ -355,7 +457,7 @@ class ShooterUI:
             off = 3 * math.sin(t * 5)
             ghost = [(px + off, py - 3) for px, py in pts]
             pygame.draw.polygon(scr, (190, 140, 255), ghost, 2)
-        self.draw_starfighter(x, y, span, cursed=bool(g and g.cursed))
+        self.draw_starfighter(x, y, span, cursed=bool(g and g.cursed), stripe=stripe)
         # damage: red chevrons on the body
         for i in range(min(4, u("damage"))):
             yy = y + 6 - i * 6
@@ -408,14 +510,14 @@ class ShooterUI:
             pygame.draw.line(scr, (220, 60, 255), (x - 8, y - 18), (x + 8, y - 2), 3)
             pygame.draw.line(scr, (220, 60, 255), (x + 8, y - 18), (x - 8, y - 2), 3)
 
-    def draw_starfighter(self, x, y, span=24, cursed=False, scale=1.0):
+    def draw_starfighter(self, x, y, span=24, cursed=False, scale=1.0, stripe=None):
         """The player's starfighter (nose up): swept wings with a red stripe and
         cannons on the tips, a long nose and a blue canopy."""
         scr = self.screen
         s = scale
         metal = (170, 150, 210) if cursed else (205, 210, 222)
         dark = (95, 100, 118)
-        stripe = (200, 60, 210) if cursed else (225, 60, 50)
+        stripe = (200, 60, 210) if cursed else (stripe or (225, 60, 50))
         sp = span * s
         for side in (-1, 1):
             wing = [(x + side * 5 * s, y - 2 * s), (x + side * sp, y + 12 * s),

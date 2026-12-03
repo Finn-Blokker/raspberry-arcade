@@ -20,7 +20,7 @@ Python and pygame, which is handy for testing.
 | Game | What it is | Multiplayer |
 |------|------------|-------------|
 | **Tetris** | Stack the falling blocks and clear lines. | ✅ battle: your lines go to the others as garbage |
-| **Space Shooter** | Waves of enemy ships and bosses, with upgrades to pick between waves. | ✅ survival: the ships you shoot down go to the others |
+| **Space Shooter** | Waves of enemy ships and bosses, with upgrades to pick between waves. | ✅ survival: the ships you shoot down go to the others, or **co-op**: 2 players in one game, one shared score |
 | **Pulsar** | A paddle game: the longer nobody scores, the faster the ball. | ✅ 1 vs 1 |
 | **Star Toss** | Hold to spin, let go to throw, and helpers on the walls throw you higher. | single player |
 
@@ -45,6 +45,7 @@ its own top 10. In multiplayer, the host picks the mode in the lobby.
 | **Space Shooter** | CLASSIC | The normal game | ✅ |
 | | BOSS RUSH | A boss fight every wave | ✅ |
 | | ONE LIFE | No extra lives | ✅ |
+| | CO-OP | 2 players on 2 Pis fly in **one** game: both shoot, one shared score, shared lives and upgrades | ✅ multiplayer only (exactly 2) |
 | **Pulsar** | CLASSIC | The longer nobody scores, the faster the ball | ✅ |
 | | POWER | Hit the ball through power-up orbs | ✅ |
 | | MULTIBALL | An extra ball for every 5 points (up to 3) | ✅ |
@@ -155,6 +156,12 @@ Every Pi needs the arcade installed and has to be on the same network. Open a ga
 
 The host picks the **mode** with LEFT / RIGHT in the lobby and starts with Button 2.
 
+**Space Shooter CO-OP**: pick mode **CO-OP** (in the menu or in the lobby) and play with
+exactly two Pis. Both ships are in the same game and both can shoot; the team shares the
+score, 5 lives, coins and upgrades (either player can shoot the upgrade box). Player 1 types
+the team name, and the score goes in the CO-OP top 10. Every cabinet has one stick, so co-op
+is two Pis (one Pi runs the game, like Pulsar multiplayer).
+
 ### The arcade host Pi
 
 An extra Pi can be the **host**: it doesn't play, it shows everybody's game live on its
@@ -212,7 +219,8 @@ picade/
 ```
 
 Each game is two files: the rules (no pygame, easy to test) and the drawing and menus
-(`*_ui.py`), which plug into the arcade in `main/main.py`.
+(`*_ui.py`), which plug into the arcade in `main/main.py`. The Space Shooter rules have
+tests: `python -m unittest spaceshooter/test_shooter.py` (no pygame needed).
 
 ---
 

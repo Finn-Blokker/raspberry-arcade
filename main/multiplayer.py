@@ -15,6 +15,9 @@ How it works
   they change, the host sends a snapshot of the match ("fs") every frame and
   the players just show it. First to 7 points. With PLAY WITHOUT HOST one of
   the two Pis is the host.
+* Space Shooter CO-OP: exactly two players in ONE game (shooter.ShooterCoop),
+  with one shared score. It works like Pulsar: the host runs the game, the
+  players send their buttons and get a snapshot ("fs") ~40 times a second.
 * Game modes: the host picks one in its lobby (set_mode). It is in the
   roster ("gm") so the players see it before the start, and in the start
   message, so every Pi builds its round in that mode.
@@ -38,6 +41,8 @@ COLS, ROWS = 10, 20
 BOARD_LEN = COLS * ROWS
 GAME_KINDS = ("tetris", "shooter", "pulsar")
 SIM_GAMES = ("pulsar",)           # games the host runs itself
+COOP_MODE = "CO-OP"               # Space Shooter mode the host runs itself too
+SIM_SEND = {"pulsar": 0.0, "shooter": 1 / 40.0}   # seconds between snapshots
 FIGHT_ACTIONS = ("up", "down", "left", "right", "button2")
 ENEMY_KINDS = ("drone", "fighter", "tank")
 
@@ -267,6 +272,7 @@ class HostSession:
         self.fight = None          # the game this host runs (pulsar.PulsarVersus)
         self.fight_cids = []       # the players in it, in order
         self._last_tick = 0.0
+        self._last_send = 0.0
         self.game_mode = "CLASSIC"     # picked by the host in the lobby
 
         self.srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -315,6 +321,17 @@ class HostSession:
             conn.start()
 
     # -- helpers
+    def is_sim(self):
+        """True if this host runs the game itself (Pulsar, Shooter CO-OP)."""
+        return self.game in SIM_GAMES or self.is_coop()
+
+    def is_coop(self):
+        return self.game == "shooter" and self.game_mode == COOP_MODE
+
+    def needed_players(self):
+        """How many players a round needs exactly (None = any number)."""
+        return 2 if self.game == "pulsar" or self.is_coop() else None
+
     def _unique_name(self, base):
         taken = {p["name"] for p in self.players.values()}
         name, i = base, 2
@@ -410,12 +427,12 @@ class HostSession:
         if changed or now - self._last_roster > 1.0:
             self._send_roster()
             self._last_roster = now
-        if self.game in SIM_GAMES and self.phase == "playing" and self.fight:
+        if self.is_sim() and self.phase == "playing" and self.fight:
             self._tick_fight(now)
 
     def _tick_fight(self, now):
-        """Pulsar: run the match one frame with the players' buttons
-        and send everybody a snapshot of it."""
+        """Pulsar / Shooter CO-OP: run the game one frame with the players'
+        buttons and send everybody a snapshot of it."""
         dt = max(0.0, min(0.05, now - self._last_tick))
         self._last_tick = now
         inputs = []
@@ -428,14 +445,22 @@ class HostSession:
             p["presses"] = []
         f = self.fight
         f.update(dt * 1000.0, inputs[0], inputs[1])
-        points = (f.points, f.cpu_points)
-        snap = f.snapshot()
-        snap["t"] = "fs"
-        self._broadcast(snap)
+        coop = getattr(f, "coop", False)
+        points = (f.score, f.score) if coop else (f.points, f.cpu_points)
+        if f.game_over or now - self._last_send >= SIM_SEND.get(self.game, 0.0):
+            self._last_send = now
+            snap = f.snapshot()
+            snap["t"] = "fs"
+            self._broadcast(snap)
         for cid, pts in zip(self.fight_cids, points):
             if cid in self.players:
                 self.players[cid]["score"] = pts
-        if f.game_over:
+                if coop:
+                    self.players[cid]["lines"] = f.kills
+                    self.players[cid]["level"] = f.wave
+        if f.game_over and coop:              # the team lost together
+            self.finish()
+        elif f.game_over:
             w = f.match_winner()
             if w is not None:                 # the loser is out, the round ends
                 loser = self.fight_cids[1 - w]
@@ -455,7 +480,7 @@ class HostSession:
         p = self.players.get(cid)
         if p is None or self.phase != "playing" or not p["alive"]:
             return False
-        if t == "in" and self.game in SIM_GAMES:
+        if t == "in" and self.is_sim():
             held = msg.get("h")
             if isinstance(held, list):
                 p["held"] = {a for a in held[:6] if a in FIGHT_ACTIONS}
@@ -516,7 +541,8 @@ class HostSession:
             return False
         for cid in [c for c in self.players if c not in self.conns]:
             del self.players[cid]
-        if not self.players or (self.game == "pulsar" and len(self.players) != 2):
+        need = self.needed_players()
+        if not self.players or (need and len(self.players) != need):
             return False
         self.phase = "playing"
         self.level = level
@@ -530,15 +556,20 @@ class HostSession:
         self.seed = random.randrange(1, 2 ** 31)
         start = {"t": "start", "seed": self.seed, "level": level,
                  "countdown": COUNTDOWN, "game": self.game, "gm": self.game_mode}
-        if self.game in SIM_GAMES:
-            self.fight_cids = sorted(self.players)[:self.max_players]
+        self.fight = None
+        if self.is_sim():
+            self.fight_cids = sorted(self.players)[:2]
             names = [self.players[c]["name"] for c in self.fight_cids]
             for p in self.players.values():
                 p.update(held=set(), presses=[])
             gm = self.game_mode
-            import pulsar                     # picade/pulsar (main.py puts it on the path)
-            self.fight = pulsar.PulsarVersus(self.seed, names, mode=gm)
-            self._last_tick = time.monotonic()
+            if self.game == "shooter":        # picade/spaceshooter (on the path via main.py)
+                import shooter
+                self.fight = shooter.ShooterCoop(self.seed, names)
+            else:
+                import pulsar                 # picade/pulsar (main.py puts it on the path)
+                self.fight = pulsar.PulsarVersus(self.seed, names, mode=gm)
+            self._last_tick = self._last_send = time.monotonic()
             self.t_go = time.monotonic()      # the fight shows its own VS screen
             start.update(countdown=0, sides=self.fight_cids, names=names)
         self._broadcast(start)
@@ -552,13 +583,21 @@ class HostSession:
         alive = sorted((c for c, p in self.players.items() if p["alive"]),
                        key=lambda c: -self.players[c]["score"])
         dead = [c for c in reversed(self.death_order) if c in self.players]
+        coop = self.game == "shooter" and getattr(self.fight, "coop", False)
+        if coop:                              # one team: everybody shares 1st place
+            alive, dead = [c for c in self.fight_cids if c in self.players], []
         self.ranking = [
             {"cid": c, "name": self.players[c]["name"],
-             "score": self.players[c]["score"], "place": i + 1}
+             "score": self.players[c]["score"], "place": 1 if coop else i + 1}
             for i, c in enumerate(alive + dead)
         ]
         self.phase = "results"
-        self._broadcast({"t": "over", "ranking": self.ranking})
+        over = {"t": "over", "ranking": self.ranking}
+        if coop:
+            f = self.fight
+            over["coop"] = {"score": f.score, "kills": f.kills, "wave": f.wave,
+                            "names": f.names}
+        self._broadcast(over)
         self._send_roster()
 
     def back_to_lobby(self):

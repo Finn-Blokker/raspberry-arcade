@@ -7,6 +7,9 @@ BUTTON1 opens the menu - the same buttons as in Tetris.
 Multiplayer: every enemy you kill that appeared on your own screen is sent to
 another random player. Enemies that were sent to you do not get passed on again.
 
+CO-OP (ShooterCoop, at the bottom): two players on two Pis in ONE game, with
+one shared score. The host runs it, like Pulsar multiplayer.
+
 Moving: the ship flies left/right and up/down (not into the top part
 of the screen, where the enemies and upgrade boxes come in).
 
@@ -167,6 +170,7 @@ class Shooter:
         self.mode = mode if mode in MODES else "CLASSIC"
         # BOSS RUSH: a boss every wave. ONE LIFE: 1 life, no extra lives
         self.boss_every = 1 if self.mode == "BOSS RUSH" else BOSS_EVERY
+        self.hp_mult = 1.0                # enemy / boss HP factor (co-op: tougher)
         self.x = SW / 2.0
         self.y = float(PLAYER_Y)
         self.lives = 1 if self.mode == "ONE LIFE" else START_LIVES
@@ -277,12 +281,15 @@ class Shooter:
             return "MAX BULLETS: +DAMAGE"
         return UPGRADES[k]["desc"]
 
+    def max_lives(self):
+        return START_LIVES + UPGRADES["life"]["max"]
+
     def available_upgrades(self):
         """Normal upgrades that aren't maxed out yet."""
         out = []
         for k in NORMAL_KINDS:
             if k == "life":
-                if self.mode != "ONE LIFE" and self.lives < START_LIVES + UPGRADES["life"]["max"]:
+                if self.mode != "ONE LIFE" and self.lives < self.max_lives():
                     out.append(k)
             elif UPGRADES[k]["max"] is None or self.ups[k] < UPGRADES[k]["max"]:
                 out.append(k)
@@ -388,7 +395,7 @@ class Shooter:
     def _start_boss(self, wave):
         n = self.bosses_beaten + 1
         self._clear_screen()
-        hp = int(round(BOSS_HP * hp_scale(wave) * (1 + 0.5 * (n - 1))))
+        hp = int(round(BOSS_HP * hp_scale(wave) * (1 + 0.5 * (n - 1)) * self.hp_mult))
         if self.mode == "BOSS RUSH":              # one after another: a bit less tough
             hp = int(hp * 0.6)
         self.boss = {"x": SW / 2.0, "y": -BOSS_H, "hp": hp, "max": hp, "n": n,
@@ -435,7 +442,8 @@ class Shooter:
         b["fire"] = max(0.9, 1.9 - 0.15 * (n - 1))
 
     def _boss_aimed(self, b, ang, speed):
-        dx, dy = self.x - b["x"], self.y - (b["y"] + 40)
+        tx, ty = self._target(b["x"], b["y"])
+        dx, dy = tx - b["x"], ty - (b["y"] + 40)
         base = math.atan2(dy, dx) + math.radians(ang)
         self.ebullets.append({"x": b["x"], "y": b["y"] + 40,
                               "vx": math.cos(base) * speed, "vy": math.sin(base) * speed})
@@ -508,14 +516,29 @@ class Shooter:
     # ------------------------------------------------------------------
     def update(self, dt_ms, left, right, fire, up=False, down=False):
         dt = dt_ms / 1000.0
+        if not self._tick_start(dt):
+            return
+        self._move_ship(dt, left, right, up, down)
+        self._tick_ship(dt)
+        self._tick_waves(dt)
+        self._ship_fire(dt, fire)
+        self._tick_world(dt)
+
+    # The steps of update(), split up so ShooterCoop can run the ship steps
+    # once for every ship.
+    def scroll_stars(self, dt):
         for s in self.stars:                       # stars keep scrolling
             s[1] += s[2] * dt
             if s[1] > SH:
                 s[1] -= SH
                 s[0] = self.rng.uniform(0, SW)
+
+    def _tick_start(self, dt):
+        """Stars, effects, wave clock and banner. False = game over."""
+        self.scroll_stars(dt)
         self._update_effects(dt)
         if self.game_over:
-            return
+            return False
         if not self.choosing and not self.boss:
             self.elapsed += dt            # waves pause while choosing / boss
         self.calm = max(0.0, self.calm - dt)
@@ -523,13 +546,17 @@ class Shooter:
             self.banner = (self.banner[0], self.banner[1] - dt)
             if self.banner[1] <= 0:
                 self.banner = None
+        return True
 
+    def _move_ship(self, dt, left, right, up, down):
         move = (1 if right else 0) - (1 if left else 0)
         self.x = _clamp(self.x + move * self.ship_speed() * dt,
                         PLAYER_W / 2, SW - PLAYER_W / 2)
         vmove = (1 if down else 0) - (1 if up else 0)      # up / down: a bit slower
         self.y = _clamp(self.y + vmove * self.ship_speed() * 0.8 * dt,
                         PLAYER_TOP, PLAYER_BOTTOM)
+
+    def _tick_ship(self, dt):
         self.invuln = max(0.0, self.invuln - dt)
         if self.shield < self.shield_max():          # shield recharges slowly
             self.shield_timer += dt
@@ -537,6 +564,7 @@ class Shooter:
                 self.shield_timer = 0.0
                 self.shield += 1
 
+    def _tick_waves(self, dt):
         self.pick_lock = max(0.0, self.pick_lock - dt)
         if not self.choosing and not self.boss:
             if self.wave > self.offered_wave:
@@ -547,6 +575,7 @@ class Shooter:
                 self.boss_wave = self.wave         # wave 5, 10, 15...: boss fight
                 self._start_boss(self.wave)
 
+    def _ship_fire(self, dt, fire):
         # curse aura: no shooting while inside one (the holy halo protects you)
         self.cursed = (not self.ups["halo"] and any(
             e["k"] == "curse" and math.hypot(e["x"] - self.x, e["y"] - self.y) < CURSE_R
@@ -561,6 +590,7 @@ class Shooter:
         if self.ups["halo"]:
             self._halo_burn(dt)
 
+    def _tick_world(self, dt):
         self._spawn(dt)
         self._move_bullets(dt)
         self._move_enemies(dt)
@@ -569,6 +599,10 @@ class Shooter:
         self._move_boxes(dt)
         self._move_coins(dt)
         self._collisions()
+
+    def _target(self, x, y):
+        """Where enemies aim / coins fly: the ship (co-op: the nearest ship)."""
+        return self.x, self.y
 
     # ------------------------------------------------------------------
     # Shooting
@@ -697,7 +731,8 @@ class Shooter:
             speed *= 1 + min(0.4, 0.02 * (self.wave - 10))
         fire = spec["fire"]
         # enemies get tougher every wave so the upgrades stay useful
-        hp = 1 if spec.get("solid") else max(1, int(round(spec["hp"] * hp_scale(self.wave))))
+        hp = 1 if spec.get("solid") else max(
+            1, int(round(spec["hp"] * hp_scale(self.wave) * self.hp_mult)))
         e = {
             "k": kind, "x": x, "bx": x, "y": -spec["h"] if y is None else y,
             "hp": hp, "max": hp, "t": 0.0, "speed": speed,
@@ -737,7 +772,7 @@ class Shooter:
                 e["x"] = _clamp(e["x"] + e["drift"] * 0.5 * edt, 34, SW - 34)
             elif k == "curse":                     # slowly follows you
                 step = 45.0 * edt
-                e["x"] += _clamp(self.x - e["x"], -step, step)
+                e["x"] += _clamp(self._target(e["x"], e["y"])[0] - e["x"], -step, step)
             if e["fire"] is not None and 10 < e["y"] < SH * 0.72:
                 e["fire"] -= dt
                 if e["fire"] <= 0:
@@ -757,7 +792,8 @@ class Shooter:
         elif e["mode"] == "aim":
             e["aim"] -= dt
             if e["aim"] <= 0:
-                dx, dy = self.x - e["x"], self.y - e["y"]
+                tx, ty = self._target(e["x"], e["y"])
+                dx, dy = tx - e["x"], ty - e["y"]
                 dist = math.hypot(dx, dy) or 1.0
                 e["vx"], e["vy"] = dx / dist * 560, dy / dist * 560
                 e["mode"] = "dash"
@@ -769,7 +805,8 @@ class Shooter:
         if len(self.ebullets) > MAX_ENEMY_BULLETS:
             return
         if e["k"] == "fighter":
-            dx, dy = self.x - e["x"], self.y - e["y"]
+            tx, ty = self._target(e["x"], e["y"])
+            dx, dy = tx - e["x"], ty - e["y"]
             dist = math.hypot(dx, dy) or 1.0
             self.ebullets.append({"x": e["x"], "y": e["y"] + 20,
                                   "vx": dx / dist * 270, "vy": dy / dist * 270})
@@ -796,7 +833,8 @@ class Shooter:
         alive = []
         for c in self.coin_drops:
             c["t"] += dt
-            dx, dy = self.x - c["x"], self.y - c["y"]
+            tx, ty = self._target(c["x"], c["y"])
+            dx, dy = tx - c["x"], ty - c["y"]
             dist = math.hypot(dx, dy) or 1.0
             if c["t"] > 0.25:                      # short pop, then home in
                 speed = min(1400.0, 300.0 + 1200.0 * (c["t"] - 0.25))
@@ -806,7 +844,7 @@ class Shooter:
             step = math.hypot(c["vx"], c["vy"]) * dt
             if dist <= max(22.0, step):            # reached the ship
                 self.coins += 1
-                self.effects.append([self.x, self.y, 0.0, 0.3, (255, 205, 60)])
+                self.effects.append([tx, ty, 0.0, 0.3, (255, 205, 60)])
                 continue
             c["x"] += c["vx"] * dt
             c["y"] += c["vy"] * dt
@@ -838,6 +876,10 @@ class Shooter:
                 self._damage(e, dmg * BOOM_DMG)
 
     def _collisions(self):
+        self._shot_collisions()
+        self._player_collisions()
+
+    def _shot_collisions(self):
         # player bullets -> enemies
         remaining = []
         for b in self.bullets:
@@ -914,6 +956,7 @@ class Shooter:
                     self._choose(hit)
                     break
 
+    def _player_collisions(self):
         if self.invuln <= 0:
             # enemy bullets -> player
             for q in self.ebullets:
@@ -982,3 +1025,204 @@ class Shooter:
             if fx[2] < fx[3]:
                 alive.append(fx)
         self.effects = alive[-40:]
+
+
+# ----------------------------------------------------------------------------
+# CO-OP: two players in one game, one shared score
+# ----------------------------------------------------------------------------
+# Every cabinet has one stick, so co-op is played on two Pis over the LAN,
+# the same way as Pulsar multiplayer: the host runs this game, the players
+# send their buttons and the host sends everybody a snapshot of the game.
+#
+# Rules: both ships fly and shoot at the same time. The team shares the
+# score, the lives, the coins and the upgrades (either player can shoot a box
+# and the upgrade goes to both ships). Enemies aim at the nearest ship.
+# Enemies and bosses have more HP, because there are two guns.
+COOP_MODE = "CO-OP"
+COOP_LIVES = 5                    # the team's lives (shared)
+COOP_HP = 1.4                     # enemy / boss HP factor
+COOP_READY = 3.0                  # "get ready" seconds before the first wave
+COOP_STARTS = (SW * 0.33, SW * 0.67)
+SHIP_KEYS = ("x", "y", "invuln", "cool", "shield", "shield_timer", "cursed",
+             "wing_x", "wing_cool")
+DIVER_MODES = ("down", "aim", "dash")
+
+
+def _f(v, nd=1):
+    return round(float(v), nd)
+
+
+class ShooterCoop(Shooter):
+    """Two ships, one game. update() takes each player's buttons as
+    (held, presses), like pulsar.PulsarVersus. me = which ship is on this
+    screen (0 / 1), None = the host watching."""
+    coop = True
+
+    def __init__(self, seed=None, names=("P1", "P2"), me=None):
+        Shooter.__init__(self, seed, multiplayer=False, mode="CLASSIC")
+        self.mode = COOP_MODE
+        self.lives = COOP_LIVES
+        self.hp_mult = COOP_HP
+        self.names = [str(n)[:12] for n in names][:2]
+        while len(self.names) < 2:
+            self.names.append("P%d" % (len(self.names) + 1))
+        self.me = me
+        self.ready = COOP_READY
+        self.ships = [self._new_ship(x) for x in COOP_STARTS]
+        self._load(self.ships[0])
+
+    @staticmethod
+    def _new_ship(x):
+        # (no start blink: the "get ready" time is the grace period)
+        return {"x": float(x), "y": float(PLAYER_Y), "invuln": 0.0, "cool": 0.0,
+                "shield": 0, "shield_timer": 0.0, "cursed": False,
+                "wing_x": float(x) + WING_OFFSET, "wing_cool": 0.0}
+
+    # The Shooter code works on self.x, self.invuln, ... of one ship. To run
+    # it for a ship we copy that ship into self (_load), run it and copy the
+    # result back (_store).
+    def _load(self, ship):
+        for k in SHIP_KEYS:
+            setattr(self, k, ship[k])
+
+    def _store(self, ship):
+        for k in SHIP_KEYS:
+            ship[k] = getattr(self, k)
+
+    def each_ship(self):
+        """Loads every ship in turn (for drawing) and yields its index."""
+        for i, ship in enumerate(self.ships):
+            self._load(ship)
+            yield i
+
+    def max_lives(self):
+        return COOP_LIVES + UPGRADES["life"]["max"]
+
+    def _target(self, x, y):
+        best = min(self.ships, key=lambda s: (s["x"] - x) ** 2 + (s["y"] - y) ** 2)
+        return best["x"], best["y"]
+
+    # ------------------------------------------------------------------
+    def update(self, dt_ms, in1=((), ()), in2=((), ())):
+        """in1 / in2 = (held buttons, new presses) of player 1 / player 2."""
+        dt = dt_ms / 1000.0
+        if self.ready > 0 and not self.game_over:      # get ready...
+            self.ready = max(0.0, self.ready - dt)
+            self.scroll_stars(dt)
+            self._update_effects(dt)
+            return
+        if not self._tick_start(dt):
+            return
+        helds = [set(in1[0]) if in1 else set(), set(in2[0]) if in2 else set()]
+        for ship, held in zip(self.ships, helds):
+            self._load(ship)
+            self._move_ship(dt, "left" in held, "right" in held, "up" in held, "down" in held)
+            self._tick_ship(dt)
+            self._store(ship)
+        self._tick_waves(dt)
+        for ship, held in zip(self.ships, helds):
+            self._load(ship)
+            self._ship_fire(dt, "button2" in held)
+            self._store(ship)
+        self._tick_world(dt)
+
+    def _collisions(self):
+        self._shot_collisions()
+        for ship in self.ships:
+            self._load(ship)
+            self._player_collisions()
+            self._store(ship)
+            if self.game_over:
+                break
+
+    def _choose(self, box):
+        k = box["k"]
+        Shooter._choose(self, box)
+        for ship in self.ships:                    # the upgrade is for both ships
+            if k == "shield":
+                ship["shield"] = self.shield_max()
+            elif k == "wingman":
+                ship["wing_x"] = ship["x"]
+
+    # ------------------------------------------------------------------
+    # Network: the host sends snapshot(), the players apply() it
+    # ------------------------------------------------------------------
+    def snapshot(self):
+        b = self.boss
+        return {
+            "rd": _f(self.ready, 2), "go": self.game_over,
+            "s": self.score, "k": self.kills, "l": self.lives, "c": self.coins,
+            "el": _f(self.elapsed, 3), "pl": _f(self.pick_lock, 2),
+            "pk": [self.picks_left, self.picks_total], "bw": self.boss_wave,
+            "u": [self.ups[k] for k in UPGRADE_KINDS], "pu": self.phoenix_used,
+            "bn": [self.banner[0], _f(self.banner[1], 2)] if self.banner else None,
+            "sp": [[_f(s["x"]), _f(s["y"]), _f(s["invuln"], 2), s["shield"],
+                    1 if s["cursed"] else 0, _f(s["wing_x"])] for s in self.ships],
+            "e": [[ENEMY_CODE[e["k"]], _f(e["x"]), _f(e["y"]), _f(e["hp"], 2), e["max"],
+                   DIVER_MODES.index(e.get("mode", "down")),
+                   int(e.get("vx", 0)), int(e.get("vy", 0)),
+                   _f(e["phase"], 2), _f(e["t"], 2)] for e in self.enemies[:MAX_ENEMIES + 4]],
+            "b": [[_f(q["x"]), _f(q["y"]), _f(q["w"]), _f(q["h"]),
+                   (1 if q["homing"] else 0) | (2 if q["pierce"] else 0)
+                   | (4 if q["boom"] else 0) | (8 if q["phase"] else 0)]
+                  for q in self.bullets[:160]],
+            "q": [[_f(q["x"]), _f(q["y"])] for q in self.ebullets[:MAX_ENEMY_BULLETS + 20]],
+            "o": [[UPGRADE_KINDS.index(o["k"]), _f(o["x"]), _f(o["y"]), _f(o["arm"], 2)]
+                  for o in self.boxes[:3]],
+            "z": ([_f(b["x"]), _f(b["y"]), _f(b["hp"]), b["max"], b["n"], _f(b["flash"], 2)]
+                  if b else None),
+            "cd": [[_f(c["x"]), _f(c["y"]), _f(c["t"], 2)] for c in self.coin_drops[:20]],
+            "fx": [[int(x), int(y), _f(a, 2), _f(m, 2), list(col)]
+                   for x, y, a, m, col in self.effects[-40:]],
+        }
+
+    def apply(self, snap):
+        """Show the host's game (ignores anything broken)."""
+        try:
+            ships = []
+            for x, y, inv, shield, cursed, wing_x in snap["sp"][:2]:
+                s = self._new_ship(float(x))
+                s.update(y=float(y), invuln=float(inv), shield=int(shield),
+                         cursed=bool(cursed), wing_x=float(wing_x))
+                ships.append(s)
+            ups = [int(v) for v in snap["u"]]
+            enemies = []
+            for code, x, y, hp, mx, mode, vx, vy, ph, t in snap["e"][:MAX_ENEMIES + 4]:
+                enemies.append({"k": ENEMY_KINDS[int(code)], "x": float(x), "y": float(y),
+                                "hp": float(hp), "max": int(mx), "native": True,
+                                "mode": DIVER_MODES[int(mode)], "vx": float(vx),
+                                "vy": float(vy), "phase": float(ph), "t": float(t)})
+            bullets = [{"x": float(x), "y": float(y), "w": float(w), "h": float(h),
+                        "homing": fl & 1, "pierce": 1 if fl & 2 else 0,
+                        "boom": bool(fl & 4), "phase": bool(fl & 8)}
+                       for x, y, w, h, fl in snap["b"][:160]]
+            ebullets = [{"x": float(x), "y": float(y)} for x, y in snap["q"][:120]]
+            boxes = [{"k": UPGRADE_KINDS[int(k)], "x": float(x), "y": float(y),
+                      "arm": float(arm)} for k, x, y, arm in snap["o"][:3]]
+            z = snap.get("z")
+            boss = ({"x": float(z[0]), "y": float(z[1]), "hp": float(z[2]),
+                     "max": max(1, int(z[3])), "n": int(z[4]), "flash": float(z[5])}
+                    if z else None)
+            coins = [{"x": float(x), "y": float(y), "t": float(t)}
+                     for x, y, t in snap.get("cd", [])[:20]]
+            effects = [[float(x), float(y), float(a), float(m), tuple(int(c) for c in col[:3])]
+                       for x, y, a, m, col in snap.get("fx", [])[:40]]
+            bn = snap.get("bn")
+            banner = (str(bn[0])[:30], float(bn[1])) if bn else None
+            vals = (float(snap["rd"]), bool(snap["go"]), int(snap["s"]), int(snap["k"]),
+                    int(snap["l"]), int(snap["c"]), float(snap["el"]), float(snap["pl"]),
+                    int(snap["pk"][0]), int(snap["pk"][1]), int(snap["bw"]), bool(snap["pu"]))
+        except (KeyError, TypeError, ValueError, IndexError):
+            return False
+        if len(ships) != 2 or len(ups) != len(UPGRADE_KINDS):
+            return False
+        (self.ready, self.game_over, self.score, self.kills, self.lives, self.coins,
+         self.elapsed, self.pick_lock, self.picks_left, self.picks_total,
+         self.boss_wave, self.phoenix_used) = vals
+        self.ships = ships
+        self.ups = dict(zip(UPGRADE_KINDS, ups))
+        self.enemies, self.bullets, self.ebullets = enemies, bullets, ebullets
+        self.boxes, self.boss, self.coin_drops = boxes, boss, coins
+        self.effects, self.banner = effects, banner
+        self._load(self.ships[self.me or 0])
+        return True
