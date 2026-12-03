@@ -1,4 +1,4 @@
-# The Nova Arcade 🕹️
+# The ICT-Academie Arcade 🕹️
 
 A home-made arcade for the **Raspberry Pi**: four games in one menu (plus MORE GAMES), made for a tall
 (portrait) screen and a simple controller with **a stick and two buttons**. It has

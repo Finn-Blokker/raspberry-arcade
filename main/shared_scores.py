@@ -20,7 +20,7 @@ import uuid
 from multiplayer import local_ip
 
 PORT = 47810
-APP_ID = "nova-scores"
+APP_ID = "ict-academie-scores"
 VERSION = 1
 
 

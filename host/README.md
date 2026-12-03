@@ -8,7 +8,8 @@ on any Pi.
 ```
             ┌──────────────┐   cable (optional: internet for updates)
             │   HOST Pi    │──────────────────── your router
-            │ Wi-Fi: NOVA- │
+            │ Wi-Fi: ICT-  │
+            │   ACADEMIE-  │
             │    ARCADE    │
             └──────┬───────┘
         ┌──────────┼──────────┐   the arcades join by themselves
@@ -45,7 +46,7 @@ The host now starts on **ARCADE HOST: pick a game to host**.
 Every arcade Pi saves the arcade Wi-Fi by itself the next time it starts with internet
 (after it gets this version from GitHub). After that:
 
-- **Host switched on?** The arcade joins **NOVA-ARCADE** by itself when it starts.
+- **Host switched on?** The arcade joins **ICT-ACADEMIE-ARCADE** by itself when it starts.
 - **Host off?** The arcade stays on its normal Wi-Fi, so playing alone and PLAY WITHOUT HOST
   still work.
 
@@ -73,7 +74,7 @@ over. To keep one arcade off the arcade Wi-Fi, put `"arcade_wifi": false` in its
 
 | Problem | Fix |
 |---------|-----|
-| The Wi-Fi doesn't appear | Check that `ARCADE_COUNTRY` in network.conf is your country. Then `nmcli connection up nova-arcade-hotspot` and look at the error. |
+| The Wi-Fi doesn't appear | Check that `ARCADE_COUNTRY` in network.conf is your country. Then `nmcli connection up ict-academie-arcade-hotspot` and look at the error. |
 | An arcade doesn't join | Look at `main/update.log` on that arcade (lines starting with *Arcade Wi-Fi*). Has it had internet once since the update? |
 | The arcade doesn't see the host in JOIN A GAME | Is the host in its lobby (not in a game)? Did the arcade pick the same game? |
 | The host waits about 45 s at boot | It's looking for internet for updates. Plug in a cable, or put `"auto_update": false` in the host's `main/config.json`. |

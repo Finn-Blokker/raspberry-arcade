@@ -4,8 +4,9 @@
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$DIR")"
 if command -v nmcli >/dev/null 2>&1; then
-    sudo nmcli connection delete nova-arcade-hotspot >/dev/null 2>&1 \
+    sudo nmcli connection delete ict-academie-arcade-hotspot >/dev/null 2>&1 \
         && echo "Arcade Wi-Fi removed from this Pi."
+    sudo nmcli connection delete nova-arcade-hotspot >/dev/null 2>&1 || true   # old name
 fi
 bash "$ROOT/main/disable_autostart.sh"
 echo "This Pi no longer starts as the arcade host."

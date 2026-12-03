@@ -1,5 +1,5 @@
 """
-The Nova Arcade - the animated start screen (the games menu), plus the main
+The ICT-Academie Arcade - the animated start screen (the games menu), plus the main
 menus of the games, in a space-saga style: deep space, ringed planets, a gold
 title and hologram-blue panels.
 
@@ -21,7 +21,7 @@ import pygame
 from common import W, H, WHITE, GOLD
 from tetris import COLORS, ROTATIONS
 
-ARCADE_NAME = "THE NOVA ARCADE"
+ARCADE_NAME = "ICT-ACADEMIE ARCADE"
 
 # (the names are from the old neon look; the colours are the space-saga theme)
 NEON_CYAN = (90, 185, 255)       # hologram blue
@@ -32,7 +32,7 @@ SKY_BOTTOM = (12, 18, 46)
 PANEL_EDGE = (60, 90, 150)       # thin border of panels and buttons
 PANEL_FILL = (6, 12, 30)
 
-NOVA_Y = 250                     # centre line of the big NOVA word
+LOGO_Y = 262                     # centre line of the big ARCADE word
 CARD_W, CARD_H = 460, 124
 CARD_YS = (505, 650)             # card centres (two games)
 # three or more games: smaller cards so they all fit above the grid
@@ -189,7 +189,7 @@ class TitleUI:
         a["stars"] = [(rng.uniform(0, W), rng.uniform(0, H), rng.choice((10, 22, 40)),
                        rng.randint(110, 255), rng.choice((1, 1, 2)))
                       for _ in range(140)]
-        # soft glow of the nova
+        # soft glow of the star
         R = 250
         glow = pygame.Surface((R * 2, R * 2), pygame.SRCALPHA)
         for r in range(R, 0, -3):
@@ -211,26 +211,25 @@ class TitleUI:
             pygame.draw.polygon(rays, (255, 210, 150, 46 if i % 2 == 0 else 30), pts)
         a["rays"] = _blur(rays, 2)
         # logo
-        f_the = pygame.font.Font(None, 48)
-        f_nova = pygame.font.Font(None, 205)
-        f_arcade = pygame.font.Font(None, 76)
-        a["the"] = self._neon(self._spaced(f_the, "THE", (220, 240, 255), 18), NEON_CYAN, 22, 2)
-        nova = self._gradient_text(f_nova, "NOVA", (255, 250, 215), (225, 130, 20), 6)
-        shadow = self._spaced(f_nova, "NOVA", (45, 25, 0), 6)
-        both = pygame.Surface((nova.get_width(), nova.get_height() + 8), pygame.SRCALPHA)
+        f_school = pygame.font.Font(None, 60)
+        f_big = pygame.font.Font(None, 150)
+        a["school"] = self._neon(self._spaced(f_school, "ICT-ACADEMIE", (220, 240, 255), 6),
+                                 NEON_CYAN, 24, 3)
+        big = self._gradient_text(f_big, "ARCADE", (255, 250, 215), (225, 130, 20), 4)
+        shadow = self._spaced(f_big, "ARCADE", (45, 25, 0), 4)
+        both = pygame.Surface((big.get_width(), big.get_height() + 8), pygame.SRCALPHA)
         both.blit(shadow, (0, 8))
-        both.blit(nova, (0, 0))
-        a["nova"] = self._neon(both, NEON_PINK, 34, 3)
-        a["arcade"] = self._neon(self._spaced(f_arcade, "ARCADE", (225, 240, 255), 16),
-                                 NEON_CYAN, 26, 3)
-        # the nova star sits inside the "O" of NOVA: work out where that is
-        o_img = f_nova.render("O", True, WHITE)
-        total = sum(f_nova.size(ch)[0] for ch in "NOVA") + 6 * 3
-        dx = f_nova.size("N")[0] + 6 + o_img.get_width() / 2.0 - total / 2.0
-        dy = o_img.get_bounding_rect().centery - o_img.get_height() / 2.0 - 4
+        both.blit(big, (0, 0))
+        a["logo"] = self._neon(both, NEON_PINK, 30, 3)
+        # the star sits inside the "D" of ARCADE: work out where that is
+        d_img = f_big.render("D", True, WHITE)
+        total = sum(f_big.size(ch)[0] for ch in "ARCADE") + 4 * 5
+        dx = (sum(f_big.size(ch)[0] for ch in "ARCA") + 4 * 4 + d_img.get_width() / 2.0
+              - total / 2.0)
+        dy = d_img.get_bounding_rect().centery - d_img.get_height() / 2.0 - 4
         a["o_offset"] = (int(round(dx)), int(round(dy)))
         # the glow never moves, so paint it into the sky once
-        gx, gy = W // 2 + a["o_offset"][0], NOVA_Y + a["o_offset"][1]
+        gx, gy = W // 2 + a["o_offset"][0], LOGO_Y + a["o_offset"][1]
         bg.blit(glow, glow.get_rect(center=(gx, gy)))
         a["rays_cache"] = (None, None)
         # fonts and the card panel
@@ -261,24 +260,23 @@ class TitleUI:
             b = int(br * (0.65 + 0.35 * math.sin(t * 2.5 + sx)))
             pygame.draw.rect(scr, (b, b, min(255, b + 20)), (int(sx), int(y), size, size))
 
-        # the nova: a slowly turning star burst coming out of the "O"
+        # the star: a slowly turning star burst coming out of the "D"
         cx = W // 2
         ox, oy = a["o_offset"]
-        sx, sy = cx + ox, NOVA_Y + oy
+        sx, sy = cx + ox, LOGO_Y + oy
         angle = round((t * 7) % 45 * 2) / 2.0      # 16 rays repeat every 45 degrees
         if a["rays_cache"][0] != angle:            # only re-turn when it changed
             a["rays_cache"] = (angle, pygame.transform.rotate(a["rays"], angle))
         rays = a["rays_cache"][1]
         scr.blit(rays, rays.get_rect(center=(sx, sy)))
 
-        # the logo, gently floating; the star shines through the O
+        # the logo, gently floating; the star shines through the D
         bob = int(4 * math.sin(t * 1.6))
         pulse = 0.5 + 0.5 * math.sin(t * 2.4)
         pygame.draw.circle(scr, (150, 200, 255), (sx, sy + bob), int(19 + 4 * pulse))
         pygame.draw.circle(scr, (240, 248, 255), (sx, sy + bob), int(11 + 3 * pulse))
-        scr.blit(a["the"], a["the"].get_rect(center=(cx, 128 + bob)))
-        scr.blit(a["nova"], a["nova"].get_rect(center=(cx, NOVA_Y + bob)))
-        scr.blit(a["arcade"], a["arcade"].get_rect(center=(cx, 360 + bob)))
+        scr.blit(a["school"], a["school"].get_rect(center=(cx, 150 + bob)))
+        scr.blit(a["logo"], a["logo"].get_rect(center=(cx, LOGO_Y + bob)))
         self.draw_sparkles(t)
 
         self.text("-  CHOOSE YOUR GAME  -", self.font_small, (190, 180, 230),
@@ -542,14 +540,14 @@ class TitleUI:
             return m
         a = self._title_assets()
         m = {}
-        # same sky, with the soft glow behind the game logo instead of the O
+        # same sky, with the soft glow behind the game logo instead of the D
         bg = pygame.Surface((W, H)).convert()
         for y in range(H):
             pygame.draw.line(bg, _mix(SKY_TOP, SKY_BOTTOM, y / float(H)), (0, y), (W, y))
         bg.blit(a["glow"], a["glow"].get_rect(center=(W // 2, 175)))
         _draw_planet(bg, 505, 252, 34, (200, 120, 90), (40, 15, 20), ring=(220, 170, 130))
         m["bg"] = bg
-        m["brand"] = self._neon(self._spaced(self.font_tiny, "THE NOVA ARCADE",
+        m["brand"] = self._neon(self._spaced(self.font_tiny, "ICT-ACADEMIE ARCADE",
                                              (220, 240, 255), 6), NEON_CYAN, 12, 2)
         # TETRIS: every letter in the colour of a block, glowing in its own colour
         f = pygame.font.Font(None, 150)
@@ -723,7 +721,7 @@ class TitleUI:
         return self._screen_assets()["space"]
 
     def draw_backdrop(self, grid=True):
-        """Nova sky + drifting stars (+ the neon grid) behind a screen."""
+        """Space sky + drifting stars (+ the neon grid) behind a screen."""
         a = self._title_assets()
         s = self._screen_assets()
         scr = self.screen

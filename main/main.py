@@ -80,7 +80,7 @@ DEFAULT_CONFIG = {
     "joy_deadzone": 0.5,
     # Shared scoreboard between all arcade Pis on the network (same group).
     "shared_scores": True,
-    "score_group": "nova-arcade",
+    "score_group": "ict-academie-arcade",
     "score_peers": [],          # extra IPs, only if the network blocks broadcasts
 }
 
@@ -99,6 +99,9 @@ def load_config():
         pass
     except (OSError, ValueError) as exc:
         print("Could not read config.json, using defaults:", exc)
+    # the arcade used to be called the Nova Arcade: move old Pis to the new group
+    if cfg.get("score_group") == "nova-arcade":
+        cfg["score_group"] = "ict-academie-arcade"
     return cfg
 
 
@@ -470,7 +473,7 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
         self.sync_timer = 1000
         if self.cfg.get("shared_scores", True):
             try:
-                self.sync = ScoreSync(self.cfg.get("score_group", "nova-arcade"),
+                self.sync = ScoreSync(self.cfg.get("score_group", "ict-academie-arcade"),
                                       self.cfg.get("score_peers", []))
             except OSError as exc:
                 print("Shared scores off:", exc)

@@ -11,7 +11,7 @@
 
 cd "$(dirname "$0")" || exit 0
 CONF="../host/network.conf"
-CON="nova-arcade"                       # the name of the saved network on this Pi
+CON="ict-academie-arcade"               # the name of the saved network on this Pi
 [ -f "$CONF" ] || exit 0
 
 if [ -f config.json ] && python3 -c 'import json, sys
@@ -41,11 +41,12 @@ if ! nmcli general permissions 2>/dev/null | grep -q "settings.modify.system.*ye
 fi
 
 # 1) save the network (only when it's new or network.conf changed)
-STAMP="$HOME/.cache/nova-arcade-wifi"
+STAMP="$HOME/.cache/ict-academie-arcade-wifi"
 WANT="$(cat "$CONF" | sha1sum | cut -d' ' -f1)"
 if [ "$(cat "$STAMP" 2>/dev/null)" != "$WANT" ] \
         || ! nmcli -t -f NAME connection show 2>/dev/null | grep -qx "$CON"; then
     $NM connection delete "$CON" >/dev/null 2>&1
+    $NM connection delete nova-arcade >/dev/null 2>&1    # the name from before the rename
     if $NM connection add type wifi con-name "$CON" ssid "$ARCADE_SSID" \
             wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$ARCADE_PASSWORD" \
             connection.autoconnect yes connection.autoconnect-priority 50 >/dev/null; then

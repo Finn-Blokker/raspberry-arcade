@@ -11,7 +11,7 @@
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$DIR")"
-CON="nova-arcade-hotspot"
+CON="ict-academie-arcade-hotspot"
 # shellcheck source=network.conf
 . "$DIR/network.conf"
 
@@ -45,7 +45,10 @@ else
     sudo raspi-config nonint do_wifi_country "$ARCADE_COUNTRY" 2>/dev/null || true
     sudo rfkill unblock wifi 2>/dev/null || true
     # the host makes the network, it must never join it as a normal arcade
+    sudo nmcli connection delete ict-academie-arcade >/dev/null 2>&1 || true
+    # the names from before the arcade was renamed
     sudo nmcli connection delete nova-arcade >/dev/null 2>&1 || true
+    sudo nmcli connection delete nova-arcade-hotspot >/dev/null 2>&1 || true
     sudo nmcli connection delete "$CON" >/dev/null 2>&1 || true
     sudo nmcli connection add type wifi ifname wlan0 con-name "$CON" ssid "$ARCADE_SSID" \
         connection.autoconnect yes connection.autoconnect-priority 100 \

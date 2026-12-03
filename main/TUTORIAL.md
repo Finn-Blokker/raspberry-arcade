@@ -65,7 +65,7 @@ A USB arcade stick works too (see section 8).
 | Open menu / go back  | Esc or Tab                    | button1   |
 | Rotate / OK (Space Shooter: **shoot**) | Space, Enter, Z or X | button2   |
 
-**Start screen - THE NOVA ARCADE:** the Pi starts on an animated title screen with a card
+**Start screen - ICT-ACADEMIE ARCADE:** the Pi starts on an animated title screen with a card
 for each game (TETRIS, SPACE SHOOTER) showing its top score. Up/Down picks a game, B2 starts it.
 The Tetris and Space Shooter main menus use the same neon style: their own glowing logo,
 neon buttons, and a little animation (falling blocks / a ship shooting an alien). The pause,
