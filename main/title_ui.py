@@ -89,7 +89,6 @@ CARD_INFO = {
     "sh_main": ("BLAST THE ALIENS", "shooter"),
     "pu_main": ("FASTER EVERY POINT", "pulsar"),
     "st_main": ("SPIN, THROW, FLY HIGH", "toss"),
-    "cr_main": ("CATCH, TRAIN, BATTLE", "critters"),
     "sg_list": ("NEW GAMES TO TRY", None),
 }
 
@@ -389,8 +388,6 @@ class TitleUI:
             self.draw_pulsar_icon(box, t)
         elif state == "st_main":
             self.draw_toss_icon(box, t)
-        elif state == "cr_main":
-            self.draw_critters_icon(box, t)
         elif state == "sg_list":
             self.draw_more_icon(box, t)
         else:
@@ -465,8 +462,7 @@ class TitleUI:
                   (tx, rect.y + ty[1]))
         boards = {"tetris": self.scores, "shooter": self.scores_sh,
                   "pulsar": getattr(self, "scores_pu", None),
-                  "toss": getattr(self, "scores_st", None),
-                  "critters": getattr(self, "mode_boards", {}).get("critters")}
+                  "toss": getattr(self, "scores_st", None)}
         scores = boards.get(board)
         best = scores.best() if scores else 0
         if state == "sg_list":                    # more games: how many there are
@@ -629,8 +625,6 @@ class TitleUI:
             self.draw_pulsar_scene(t)
         elif which == "st_main":
             self.draw_toss_scene(t)
-        elif which == "cr_main":
-            self.draw_critters_scene(t)
         else:
             self.draw_space_fight(t)
 

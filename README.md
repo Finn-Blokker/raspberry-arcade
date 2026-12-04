@@ -1,6 +1,6 @@
 # The ICT-Academie Arcade 🕹️
 
-A home-made arcade for the **Raspberry Pi**: five games in one menu (plus MORE GAMES), made for a tall
+A home-made arcade for the **Raspberry Pi**: four games in one menu (plus MORE GAMES), made for a tall
 (portrait) screen and a simple controller with **a stick and two buttons**. It has
 high-score tables, game modes, and LAN multiplayer between several Pis.
 
@@ -23,7 +23,6 @@ Python and pygame, which is handy for testing.
 | **Space Shooter** | Waves of enemy ships and bosses, with upgrades to pick between waves. | ✅ survival: the ships you shoot down go to the others, or **co-op**: 2 players in one game, one shared score |
 | **Pulsar** | A paddle game: the longer nobody scores, the faster the ball. | ✅ 1 vs 1 |
 | **Star Toss** | Hold to spin, let go to throw, and helpers on the walls throw you higher. | single player |
-| **Star Critters** | Pick a starter critter, explore zones, battle and catch wild critters with Star Orbs, and beat each zone's guardian to open the portal to the next. | single player |
 
 The start menu also has a **RANDOM GAME** button.
 
@@ -53,7 +52,6 @@ its own top 10. In multiplayer, the host picks the mode in the lobby.
 | | SHRINK | Your paddle shrinks with every point | ✅ |
 | | BRICKS | A brick breaker: a smash plows straight through | ❌ single player only |
 | **Star Toss** | *(one mode)* | Hold to spin, let go to throw | ❌ single player only |
-| **Star Critters** | *(one mode)* | Catch, train, battle | ❌ single player only |
 
 ---
 
@@ -214,7 +212,6 @@ picade/
 ├── spaceshooter/  Space Shooter
 ├── pulsar/        Pulsar
 ├── startoss/      Star Toss
-├── starcritters/  Star Critters
 ├── host/          the arcade host Pi: live view of everyone + the arcade's own Wi-Fi
 ├── more_games/    games added by other people (see more_games/README.md to add yours)
 ├── cabinet/       3D-printable cabinet (STL files + make_cabinet.py that makes them)
@@ -223,8 +220,7 @@ picade/
 
 Each game is two files: the rules (no pygame, easy to test) and the drawing and menus
 (`*_ui.py`), which plug into the arcade in `main/main.py`. The Space Shooter rules have
-tests: `python -m unittest spaceshooter/test_shooter.py`, and so do the Star Critters rules:
-`python -m unittest starcritters/test_critters.py` (no pygame needed).
+tests: `python -m unittest spaceshooter/test_shooter.py` (no pygame needed).
 
 ---
 

@@ -286,30 +286,7 @@ bobbing hover pad holds your astronaut on its arm.
 * A game is **5 throws**. The score is the heights of all 5 added up (in metres); a throw lower
   than 12 m counts as 0. The top 10 is kept in `highscores_toss.json`. Single player only for now.
 
-## 5d. Star Critters (monster-catching adventure)
-
-Pick **STAR CRITTERS** in the games menu, then choose your first critter: **EMBERPUP** (fire),
-**SPROUTLE** (leaf) or **DRIPFIN** (water).
-
-| Button | On the map | In a battle |
-|--------|------------|-------------|
-| **Stick** | walk | choose |
-| **Button 2** | - | OK, and skip the text |
-| **Button 1** | **menu** (resume, team, restart, scoreboard, main menu) | back (or the menu) |
-
-* **Tall grass** hides wild critters. In a battle pick **FIGHT** (a move), **CATCH** (throw a
-  Star Orb: the weaker the critter, the easier), **TEAM** (swap in another critter) or **RUN**.
-* **Types**: fire beats leaf, water beats fire and rock, leaf beats water and rock, volt beats
-  water, rock beats fire and volt. The move buttons say **STRONG!** or **WEAK**.
-* Critters get **XP**, grow, learn a big move at level 9 and **evolve** at level 10.
-* On the map: **Star Orbs** (+3), a **heal pad** (once per zone). Winning a battle or catching a
-  critter gives your team a bit of HP back, and every new zone starts with the whole team healed.
-* The **guardian** stands in front of the portal at the top: beat its team (no catching, no
-  running) to open the portal to the next, harder zone.
-* When your whole team has fainted, the run is over. **Score**: wins, catches, guardians and
-  zones. The top 10 also shows how many critters you caught.
-
-## 5e. Game modes
+## 5d. Game modes
 
 Every game's menu has **MODE < ... >**: select it and press LEFT / RIGHT (or B2) to switch.
 The line at the bottom of the menu says what the mode does. SINGLE PLAYER, RESTART and the

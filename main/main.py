@@ -26,7 +26,7 @@ import pygame
 
 # The games live in their own folders next to this one (picade/tetris, picade/spaceshooter).
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for _game in ("tetris", "spaceshooter", "pulsar", "startoss", "starcritters"):
+for _game in ("tetris", "spaceshooter", "pulsar", "startoss"):
     sys.path.insert(0, os.path.join(_ROOT, _game))
 
 import multiplayer as mp
@@ -36,7 +36,6 @@ from shooter import Shooter
 from shooter_ui import ShooterUI
 from pulsar_ui import PulsarUI
 from toss_ui import TossUI
-from critters_ui import CrittersUI
 from more_games_ui import MoreGamesUI
 from title_ui import TitleUI, ARCADE_NAME, HUD_LABEL, MEDALS, NEON_CYAN, NEON_PINK
 from tetris import Tetris, BOARD_X, BOARD_Y, CELL, COLORS, COLS, DAS_DELAY, DAS_RATE, MAX_SCORES, MAX_START_LEVEL, NAME_CHARS, NAME_LEN, ROTATIONS, ROWS
@@ -377,7 +376,7 @@ class Menu:
 # Games shown in the start menu: (name, state that opens the game).
 # To add a game later, add an entry here plus its own handle_/draw_ methods.
 GAMES = [("TETRIS", "main"), ("SPACE SHOOTER", "sh_main"), ("PULSAR", "pu_main"),
-         ("STAR TOSS", "st_main"), ("STAR CRITTERS", "cr_main"), ("MORE GAMES", "sg_list")]
+         ("STAR TOSS", "st_main"), ("MORE GAMES", "sg_list")]
 
 # Game modes: (name, what it is). The first one is the normal game. Every
 # mode has its own scoreboard (see board_key).
@@ -403,15 +402,13 @@ MENU_GAME = {"main": "tetris", "sh_main": "shooter", "pu_main": "pulsar"}
 
 # how each game starts a single player round (used by RANDOM on the start screen)
 GAME_STARTS = {"main": "start_game", "sh_main": "start_shooter", "pu_main": "start_pulsar",
-               "st_main": "start_toss", "cr_main": "start_critters",
-               "sg_list": "start_random_more"}
+               "st_main": "start_toss", "sg_list": "start_random_more"}
 RANDOM_ITEM = "RANDOM"
 
 # screens that paint their whole background themselves
 OWN_BACKGROUND = ("games", "main", "sh_main",
                   "pu_main", "pu_play", "pu_pause", "pu_over",
                   "st_main", "st_play", "st_pause", "st_over",
-                  "cr_main", "cr_play", "cr_pause", "cr_over", "cr_team",
                   "sg_play", "sg_pause", "sg_over")
 # screens that show a game: sky behind it, but no neon grid
 GAME_VIEWS = ("play", "pause", "gameover", "sh_play", "sh_pause", "sh_over",
@@ -419,7 +416,7 @@ GAME_VIEWS = ("play", "pause", "gameover", "sh_play", "sh_pause", "sh_over",
 
 # multiplayer: names and main menus of the games
 GAME_TITLES = {"tetris": "TETRIS", "shooter": "SPACE SHOOTER", "pulsar": "PULSAR",
-               "toss": "STAR TOSS", "critters": "STAR CRITTERS"}
+               "toss": "STAR TOSS"}
 GAME_MENUS = {"tetris": "main", "shooter": "sh_main", "pulsar": "pu_main"}
 
 # Started with --host (see host/README.md): this Pi is the arcade's HOST. It
@@ -431,12 +428,11 @@ HOST_GAMES = ["tetris", "shooter", "pulsar"]
 # The name keyboard: a grid of big keys you walk over with the stick.
 KEY_ROWS = ("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ0123", "456789")
 KEY_ACTIONS = ("SPACE", "DEL", "OK")
-GUARDED_STATES = ("entry", "gameover", "sh_over", "pu_over", "st_over", "cr_over", "sg_over",
-                  "mp_results",
+GUARDED_STATES = ("entry", "gameover", "sh_over", "pu_over", "st_over", "sg_over", "mp_results",
                   "host_results")
 
 
-class App(ShooterUI, PulsarUI, TossUI, CrittersUI, MoreGamesUI, TitleUI):
+class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
     def __init__(self):
         self.cfg = load_config()
         pygame.display.init()
@@ -472,8 +468,6 @@ class App(ShooterUI, PulsarUI, TossUI, CrittersUI, MoreGamesUI, TitleUI):
             for mode, _desc in modes[1:]:
                 key = self.board_key(game, mode)
                 self.mode_boards[key] = Scores(os.path.join(BASE_DIR, "highscores_%s.json" % key))
-        # Star Critters: one scoreboard, shared like the mode boards
-        self.mode_boards["critters"] = Scores(os.path.join(BASE_DIR, "highscores_critters.json"))
         # games made by other people (more_games/, see more_games_ui.py)
         self.init_more_games(Scores, BASE_DIR)
         self.sync = None                  # shared scoreboard (shared_scores.py)
@@ -502,9 +496,6 @@ class App(ShooterUI, PulsarUI, TossUI, CrittersUI, MoreGamesUI, TitleUI):
             "st_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
             "st_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
             "st_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
-            "cr_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
-            "cr_pause": Menu(["RESUME", "TEAM", "RESTART", "SCOREBOARD", "MAIN MENU"]),
-            "cr_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
             "sg_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MORE GAMES"]),
             "sg_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MORE GAMES"]),
             "mp": Menu(["PLAY WITHOUT HOST", "JOIN A GAME", "BACK"]),
@@ -1252,8 +1243,6 @@ class App(ShooterUI, PulsarUI, TossUI, CrittersUI, MoreGamesUI, TitleUI):
             self.update_pu_play(dt)
         elif s == "st_play":
             self.update_st_play(dt)
-        elif s == "cr_play":
-            self.update_cr_play(dt)
         elif s == "sg_play":
             self.update_sg_play(dt)
         elif s == "mp_countdown":
@@ -1526,7 +1515,7 @@ class App(ShooterUI, PulsarUI, TossUI, CrittersUI, MoreGamesUI, TitleUI):
         self.text("NAME", self.font_small, HUD_LABEL, (100, 140))
         self.text("SCORE", self.font_small, HUD_LABEL, (380, 140), "topright")
         self.text("" if extra else "KILLS" if shooter else "POINTS" if base == "pulsar" else
-                  "METRES" if base == "toss" else "CAUGHT" if base == "critters" else "LINES",
+                  "METRES" if base == "toss" else "LINES",
                   self.font_small, HUD_LABEL,
                   (500, 140), "topright")
         if not scores.entries:
