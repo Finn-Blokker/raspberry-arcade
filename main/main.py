@@ -22,11 +22,15 @@ import sys
 import time
 import uuid
 
+# Doom runs as its own program in front of the arcade: keep reading the stick
+# while the arcade's window is in the background (see doom/doom_ui.py).
+os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")
+
 import pygame
 
 # The games live in their own folders next to this one (picade/tetris, picade/spaceshooter).
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for _game in ("tetris", "spaceshooter", "pulsar", "startoss"):
+for _game in ("tetris", "spaceshooter", "pulsar", "startoss", "doom"):
     sys.path.insert(0, os.path.join(_ROOT, _game))
 
 import multiplayer as mp
@@ -37,6 +41,7 @@ from shooter_ui import ShooterUI
 from pulsar_ui import PulsarUI
 from toss_ui import TossUI
 from more_games_ui import MoreGamesUI
+from doom_ui import DoomUI
 from title_ui import TitleUI, ARCADE_NAME, HUD_LABEL, MEDALS, NEON_CYAN, NEON_PINK
 from tetris import Tetris, BOARD_X, BOARD_Y, CELL, COLORS, COLS, DAS_DELAY, DAS_RATE, MAX_SCORES, MAX_START_LEVEL, NAME_CHARS, NAME_LEN, ROTATIONS, ROWS
 from name_filter import is_allowed
@@ -226,6 +231,7 @@ class Input:
         self.q = queue.Queue()      # filled by GPIO threads
         self.held = set()
         self.quit = False
+        self.keys_enabled = True    # off while Doom runs: the keyboard is Doom's then
         self._buttons = []          # keep references alive
         if cfg.get("gpio_enabled"):
             self._setup_gpio(cfg)
@@ -322,12 +328,12 @@ class Input:
                 # into a QUIT event (above); this catches it when they don't.
                 if event.key == pygame.K_F4 and event.mod & pygame.KMOD_ALT:
                     self.quit = True
-                action = KEYMAP.get(event.key)
+                action = KEYMAP.get(event.key) if self.keys_enabled else None
                 if action:
                     self.held.add(action)
                     presses.append(action)
             elif event.type == pygame.KEYUP:
-                action = KEYMAP.get(event.key)
+                action = KEYMAP.get(event.key) if self.keys_enabled else None
                 if action:
                     self.held.discard(action)
             elif event.type in (pygame.JOYAXISMOTION, pygame.JOYHATMOTION,
@@ -376,7 +382,7 @@ class Menu:
 # Games shown in the start menu: (name, state that opens the game).
 # To add a game later, add an entry here plus its own handle_/draw_ methods.
 GAMES = [("TETRIS", "main"), ("SPACE SHOOTER", "sh_main"), ("PULSAR", "pu_main"),
-         ("STAR TOSS", "st_main"), ("MORE GAMES", "sg_list")]
+         ("STAR TOSS", "st_main"), ("DOOM", "do_main"), ("MORE GAMES", "sg_list")]
 
 # Game modes: (name, what it is). The first one is the normal game. Every
 # mode has its own scoreboard (see board_key).
@@ -402,11 +408,11 @@ MENU_GAME = {"main": "tetris", "sh_main": "shooter", "pu_main": "pulsar"}
 
 # how each game starts a single player round (used by RANDOM on the start screen)
 GAME_STARTS = {"main": "start_game", "sh_main": "start_shooter", "pu_main": "start_pulsar",
-               "st_main": "start_toss", "sg_list": "start_random_more"}
+               "st_main": "start_toss", "do_main": "start_doom", "sg_list": "start_random_more"}
 RANDOM_ITEM = "RANDOM"
 
 # screens that paint their whole background themselves
-OWN_BACKGROUND = ("games", "main", "sh_main",
+OWN_BACKGROUND = ("games", "main", "sh_main", "do_main",
                   "pu_main", "pu_play", "pu_pause", "pu_over",
                   "st_main", "st_play", "st_pause", "st_over",
                   "sg_play", "sg_pause", "sg_over")
@@ -432,7 +438,7 @@ GUARDED_STATES = ("entry", "gameover", "sh_over", "pu_over", "st_over", "sg_over
                   "host_results")
 
 
-class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
+class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, DoomUI, TitleUI):
     def __init__(self):
         self.cfg = load_config()
         pygame.display.init()
@@ -470,6 +476,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                 self.mode_boards[key] = Scores(os.path.join(BASE_DIR, "highscores_%s.json" % key))
         # games made by other people (more_games/, see more_games_ui.py)
         self.init_more_games(Scores, BASE_DIR)
+        # DOOM: a separate program, no scoreboard (see doom/doom_ui.py)
+        self.init_doom()
         self.sync = None                  # shared scoreboard (shared_scores.py)
         self.sync_timer = 1000
         if self.cfg.get("shared_scores", True):
@@ -496,6 +504,7 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
             "st_main": Menu(["SINGLE PLAYER", "SCOREBOARD", "BACK"]),
             "st_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MAIN MENU"]),
             "st_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MAIN MENU"]),
+            "do_main": Menu(["PLAY", "GAME", "CONTROLS", "BACK"]),
             "sg_pause": Menu(["RESUME", "RESTART", "SCOREBOARD", "MORE GAMES"]),
             "sg_over": Menu(["PLAY AGAIN", "SCOREBOARD", "MORE GAMES"]),
             "mp": Menu(["PLAY WITHOUT HOST", "JOIN A GAME", "BACK"]),
@@ -652,11 +661,14 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
             self.state_age += dt
             self.handle(presses)
             self.update(dt)
+            if self.state == "do_run" and self.state_age > 1000:
+                continue                  # Doom is in front: don't draw behind it
             self.draw()
             self.present()
         self.shutdown()
 
     def shutdown(self):
+        self.stop_doom()
         if self.sync:
             self.sync.stop()
         self.stop_finder()
@@ -1245,6 +1257,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
             self.update_st_play(dt)
         elif s == "sg_play":
             self.update_sg_play(dt)
+        elif s == "do_run":
+            self.update_do_run(dt)
         elif s == "mp_countdown":
             if self.state_age / 1000.0 >= self.countdown:
                 self.set_state("mp_play")
@@ -1399,6 +1413,8 @@ class App(ShooterUI, PulsarUI, TossUI, MoreGamesUI, TitleUI):
                 self.screen.blit(self.sprite(COLORS[ch], cell), (x + c * cell, y + r * cell))
 
     def menu_label(self, i, item):
+        if self.state == "do_main":
+            return self.doom_menu_label(item)
         if item == "MODE" and self.state in MENU_GAME:
             return "MODE  <  %s  >" % self.mode_of(MENU_GAME[self.state])
         if self.state in ("main", "sh_main"):

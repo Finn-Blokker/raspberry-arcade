@@ -14,3 +14,7 @@ __pycache__/
 
 # Pi logs
 update.log
+
+# Doom game files the owner adds themself (doom/wads/): never on GitHub
+*.wad
+*.WAD
