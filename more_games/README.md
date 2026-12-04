@@ -3,11 +3,28 @@
 Made a game? Put it here and it shows up on every arcade automatically, under
 **MORE GAMES** on the start screen. You don't need to change anything in the arcade itself.
 
+## What every game needs
+
+> **The short list.** The arcade only looks for these things in your `game.py`:
+>
+> | ✅ | What | Why |
+> |---|---|---|
+> | ✅ | `TITLE`, `AUTHOR`, `DESCRIPTION`, `SCORE_NAME` lines at the top | shown in the MORE GAMES list |
+> | ✅ | a class called **`Game`** | the arcade makes a new `Game()` every round |
+> | ✅ | **`self.score`** | the arcade saves the top 10 |
+> | ✅ | **`self.game_over`** | set it to `True` when the round ends |
+> | ✅ | **`update(self, dt, pressed, held)`** | runs 60 times a second: move things here |
+> | ✅ | **`draw(self, screen)`** | paint your game on the 540 × 960 screen |
+>
+> In the example game every one of these is marked with `# >>> ARCADE NEEDS THIS`.
+> Everything else is up to you.
+
 ## How to add your game
 
-1. **Copy** the `example_dodge` folder and give it your own name, e.g. `more_games/space_cat/`.
-   Use letters, numbers and `_` only.
+1. **Copy** the `blip_dash` folder (the example game) and give it your own name, e.g.
+   `more_games/space_cat/`. Use letters, numbers and `_` only.
 2. **Edit `game.py`** in your folder and make your game (see the rules below).
+   Keep the lines marked `# >>> ARCADE NEEDS THIS`; change everything else.
 3. **Test it** on your own PC (you need Python and pygame):
    ```
    python more_games/check_games.py space_cat
