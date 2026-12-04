@@ -3,6 +3,8 @@ BLIP DASH - a one-button hopper for the ICT-Academie Arcade.
 
 Blip is a tiny neon drone. Tap button 2 to give it a hop and steer it
 through the gaps in the laser gates. Touch a beam or the floor and it pops.
+Green SHIFT gates are special: push the stick up or down to slide their gap
+out of the way (all SHIFT gates on screen move together).
 Everything (drone, gates, sounds) is made in code: no picture files needed.
 """
 import array
@@ -14,7 +16,7 @@ import pygame
 # --- shown in the arcade's list ---
 TITLE = "BLIP DASH"
 AUTHOR = "ICT ACADEMIE"
-DESCRIPTION = "HOP BLIP THROUGH THE LASER GATES"
+DESCRIPTION = "HOP WITH B2, SLIDE GREEN GATES WITH THE STICK"
 SCORE_NAME = "GATES"
 
 W, H = 540, 960
@@ -25,12 +27,14 @@ GRAVITY = 1850.0
 HOP = -600.0
 GATE_W = 76
 GATE_GAP_X = 310         # distance between gates
+SHIFT_SPEED = 300.0      # how fast the stick slides a SHIFT gate (px/s)
 
 BG = (8, 6, 26)
 CYAN = (60, 240, 255)
 PINK = (255, 60, 170)
 YELLOW = (255, 225, 80)
 PURPLE = (150, 80, 255)
+GREEN = (80, 255, 140)
 WHITE = (240, 240, 255)
 
 
@@ -93,7 +97,7 @@ class Game:
         self.t = 0.0
         self.crash_timer = 0.0
         self.scroll = 0.0             # how far the world has moved
-        self.gates = []               # [x, gap_center, gap_size, passed]
+        self.gates = []               # [x, gap_center, gap_size, passed, shift]
         self.next_gate = W + 120
         self.trail = []               # [x, y, life]
         self.sparks = []              # [x, y, vx, vy, life, colour]
@@ -121,13 +125,21 @@ class Game:
         if self.gates:
             last = self.gates[-1][1]
             top, bottom = max(top, last - 260), min(bottom, last + 260)
-        self.gates.append([float(self.next_gate), self.rnd.uniform(top, bottom), gap, False])
+        lo, hi = 110 + gap / 2, FLOOR - 70 - gap / 2
+        # from gate 3 on, some gates are SHIFT gates: their gap starts somewhere
+        # awkward and the player slides it into place with the stick
+        shift = self.score >= 2 and self.rnd.random() < 0.35
+        if shift:
+            cy = self.rnd.choice((lo, hi))
+        else:
+            cy = self.rnd.uniform(top, bottom)
+        self.gates.append([float(self.next_gate), cy, gap, False, shift])
         self.next_gate += GATE_GAP_X
 
     def hits(self):
         if self.y + BLIP_R >= FLOOR:
             return True
-        for x, cy, gap, _ in self.gates:
+        for x, cy, gap, _, _ in self.gates:
             for rect in (pygame.Rect(x, -50, GATE_W, cy - gap / 2 + 50),
                          pygame.Rect(x, cy + gap / 2, GATE_W, FLOOR - (cy + gap / 2))):
                 nx = max(rect.left, min(BLIP_X, rect.right))
@@ -151,7 +163,7 @@ class Game:
     # ---- arcade calls these
     def update(self, dt, pressed, held):
         self.t += dt
-        hop = "button2" in pressed or "up" in pressed
+        hop = "button2" in pressed
         self.flash = max(0.0, self.flash - dt * 3)
 
         if self.state == "ready":
@@ -178,8 +190,12 @@ class Game:
             move = self.speed() * dt
             self.scroll += move
             self.next_gate -= move
+            slide = (("down" in held) - ("up" in held)) * SHIFT_SPEED * dt
             for g in self.gates:
                 g[0] -= move
+                if g[4] and slide:
+                    lo, hi = 110 + g[2] / 2, FLOOR - 70 - g[2] / 2
+                    g[1] = max(lo, min(hi, g[1] + slide))
                 if not g[3] and g[0] + GATE_W < BLIP_X - BLIP_R:
                     g[3] = True
                     self.score += 1
@@ -240,6 +256,8 @@ class Game:
             if int(self.t * 2) % 2 == 0:
                 self.text(screen, self.small, "PRESS BUTTON 2 TO HOP", YELLOW, W // 2, 610)
             self.text(screen, self.small, "FLY THROUGH THE GAPS", WHITE, W // 2, 660)
+            self.text(screen, self.small, "GREEN GATES: STICK UP/DOWN", GREEN, W // 2, 710)
+            self.text(screen, self.small, "SLIDES THEIR GAP", GREEN, W // 2, 745)
 
     # ---- drawing pieces
     def text(self, screen, font, msg, col, cx, cy, glow=None):
@@ -276,8 +294,8 @@ class Game:
             pygame.draw.line(screen, (120, 30, 110), (x0, FLOOR), (x1, H), 1)
 
     def draw_gate(self, screen, g):
-        x, cy, gap, passed = g
-        col = PURPLE if passed else PINK
+        x, cy, gap, passed, shift = g
+        col = PURPLE if passed else (GREEN if shift else PINK)
         top_end = cy - gap / 2
         bot_start = cy + gap / 2
         for y0, y1 in ((0, top_end), (bot_start, FLOOR)):
@@ -298,6 +316,13 @@ class Game:
         for ey in (top_end, bot_start):
             pygame.draw.rect(screen, WHITE, (x - 6, ey - 7, GATE_W + 12, 14), border_radius=7)
             pygame.draw.rect(screen, col, (x - 6, ey - 7, GATE_W + 12, 14), 3, border_radius=7)
+        if shift and not passed:                          # up/down arrows: "move me!"
+            mx = x + GATE_W / 2
+            bob = math.sin(self.t * 6) * 3
+            for ey, d in ((top_end - 30, -1), (bot_start + 30, 1)):
+                ey += d * bob
+                pygame.draw.polygon(screen, GREEN, [(mx - 12, ey - d * 6), (mx + 12, ey - d * 6),
+                                                    (mx, ey + d * 10)])
         # faint dotted field across the gap
         y = top_end + 14
         while y < bot_start - 10:
