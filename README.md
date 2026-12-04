@@ -1,6 +1,6 @@
 # The ICT-Academie Arcade 🕹️
 
-A home-made arcade for the **Raspberry Pi**: five games in one menu (plus MORE GAMES), made for a tall
+A home-made arcade for the **Raspberry Pi**: four games in one menu (plus MORE GAMES), made for a tall
 (portrait) screen and a simple controller with **a stick and two buttons**. It has
 high-score tables, game modes, and LAN multiplayer between several Pis.
 
@@ -23,7 +23,6 @@ Python and pygame, which is handy for testing.
 | **Space Shooter** | Waves of enemy ships and bosses, with upgrades to pick between waves. | ✅ survival: the ships you shoot down go to the others, or **co-op**: 2 players in one game, one shared score |
 | **Pulsar** | A paddle game: the longer nobody scores, the faster the ball. | ✅ 1 vs 1 |
 | **Star Toss** | Hold to spin, let go to throw, and helpers on the walls throw you higher. | single player |
-| **Doom** | The real Doom engine ([Chocolate Doom](https://www.chocolate-doom.org/)) with the free [Freedoom](https://freedoom.github.io/) game files. Stick = walk/turn, Button 2 = fire + open doors, Button 1 = Doom's menu (QUIT GAME, or hold Button 1 for 2 s, goes back). No score, so no top 10. | single player |
 
 The start menu also has a **RANDOM GAME** button.
 
@@ -101,9 +100,7 @@ cd ~/picade/main
 bash install.sh
 ```
 
-This installs `python3-pygame`, `python3-gpiozero` and `python3-lgpio`, and for Doom
-`chocolate-doom`, `freedoom` and `python3-evdev` (restart the Pi once afterwards, for Doom's
-controls). A Pi that was installed before Doom was added: run it once more. It may ask for your
+This installs `python3-pygame`, `python3-gpiozero` and `python3-lgpio`. It may ask for your
 password; nothing shows while you type it, which is normal.
 
 ### 3. Play
@@ -215,7 +212,6 @@ picade/
 ├── spaceshooter/  Space Shooter
 ├── pulsar/        Pulsar
 ├── startoss/      Star Toss
-├── doom/          Doom: starts Chocolate Doom + Freedoom (installed by install.sh), no Doom files in git
 ├── host/          the arcade host Pi: live view of everyone + the arcade's own Wi-Fi
 ├── more_games/    games added by other people (see more_games/README.md to add yours)
 ├── cabinet/       3D-printable cabinet (STL files + make_cabinet.py that makes them)

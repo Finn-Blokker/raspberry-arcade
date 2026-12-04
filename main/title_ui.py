@@ -89,7 +89,6 @@ CARD_INFO = {
     "sh_main": ("BLAST THE ALIENS", "shooter"),
     "pu_main": ("FASTER EVERY POINT", "pulsar"),
     "st_main": ("SPIN, THROW, FLY HIGH", "toss"),
-    "do_main": ("FREEDOOM IN 3D", None),
     "sg_list": ("NEW GAMES TO TRY", None),
 }
 
@@ -389,8 +388,6 @@ class TitleUI:
             self.draw_pulsar_icon(box, t)
         elif state == "st_main":
             self.draw_toss_icon(box, t)
-        elif state == "do_main":
-            self.draw_doom_icon(box, t)
         elif state == "sg_list":
             self.draw_more_icon(box, t)
         else:
@@ -472,9 +469,6 @@ class TitleUI:
             n = len(getattr(self, "sg_games", []))
             line = "%d GAME%s" % (n, "" if n == 1 else "S")
             self.text(line, self.font_tiny, GOLD if sel else (150, 130, 80),
-                      (rect.right - 14, rect.y + ty[2]), "topright")
-        elif board is None:                       # a game without a score (DOOM)
-            self.text("NO TOP 10", self.font_tiny, GOLD if sel else (150, 130, 80),
                       (rect.right - 14, rect.y + ty[2]), "topright")
         elif six:                                 # slim card: top score on the right
             line = "TOP %d" % best if best else "NEW!"
@@ -631,8 +625,6 @@ class TitleUI:
             self.draw_pulsar_scene(t)
         elif which == "st_main":
             self.draw_toss_scene(t)
-        elif which == "do_main":
-            self.draw_doom_scene(t)
         else:
             self.draw_space_fight(t)
 

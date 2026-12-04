@@ -41,9 +41,7 @@ Open the **Terminal** on the Pi (black icon in the top bar, or Ctrl+Alt+T):
 
     bash install.sh
 
-This runs `sudo apt install python3-pygame python3-gpiozero python3-lgpio`, and for DOOM
-`chocolate-doom freedoom python3-evdev` (plus the virtual keyboard DOOM's controls need:
-restart the Pi once afterwards). Already installed before DOOM was added? Run it again.
+This runs `sudo apt install python3-pygame python3-gpiozero python3-lgpio`.
 It may ask for your password (typing shows nothing - that is normal).
 
 ---
@@ -288,34 +286,7 @@ bobbing hover pad holds your astronaut on its arm.
 * A game is **5 throws**. The score is the heights of all 5 added up (in metres); a throw lower
   than 12 m counts as 0. The top 10 is kept in `highscores_toss.json`. Single player only for now.
 
-## 5d. DOOM
-
-Pick **DOOM** in the games menu. This is the real Doom engine (**Chocolate Doom**) with the
-free **Freedoom** game files, both installed by `install.sh` - no Doom files are on GitHub.
-Choose the game files with `GAME < ... >` in the DOOM menu (FREEDOOM 1 / FREEDOOM 2).
-
-| Button | In Doom |
-|--------|---------|
-| **Stick up / down** | walk forward / back |
-| **Stick left / right** | turn |
-| **Button 2** | **fire** and **open doors / press switches** (and OK in Doom's menus) |
-| **Button 1** | Doom's menu - **QUIT GAME** (then Button 2) goes back to the arcade |
-| **Hold Button 1 for 2 seconds** | straight back to the arcade |
-
-* Doom has no score, so it has **no top 10**. Its saved games and settings are kept in
-  `~/.local/share/picade-doom/`.
-* Own a copy of Doom? Put `doom.wad`, `doom1.wad` or `doom2.wad` in `~/.local/share/picade-doom/`
-  (or in `picade/doom/wads/`) and it shows up under `GAME < ... >`. WAD files are never uploaded
-  to GitHub.
-* The arcade types the stick and buttons into Doom through a virtual keyboard
-  (`/dev/uinput`). `install.sh` sets that up; **restart the Pi once** after running it.
-  Without it Doom reads a USB stick itself, but then doors can't be opened.
-* Doom fills the width of the tall screen (black bars above and below). If the arcade turns
-  its own picture (`"rotate": 90` or `270`), Doom will look sideways: turn the screen in the
-  Raspberry Pi OS screen settings instead and use `"rotate": 0`.
-* On a PC without Chocolate Doom the DOOM menu just says it isn't installed.
-
-## 5e. Game modes
+## 5d. Game modes
 
 Every game's menu has **MODE < ... >**: select it and press LEFT / RIGHT (or B2) to switch.
 The line at the bottom of the menu says what the mode does. SINGLE PLAYER, RESTART and the
